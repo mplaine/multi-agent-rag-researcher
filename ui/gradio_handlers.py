@@ -9,6 +9,7 @@ from shutil import copy2, rmtree
 from tempfile import mkdtemp
 from threading import Thread
 from time import sleep
+from typing import Any
 from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -112,7 +113,10 @@ def ingest_source_documents(file_paths: list[str] | None) -> tuple[str, dict]:
         if file_paths:
             staged_dir = stage_uploaded_pdfs(file_paths)
             pdf_dir = staged_dir
-            pdf_names = sorted(Path(getattr(file_path, "name", file_path)).name for file_path in file_paths)
+            pdf_names = sorted(
+                Path(getattr(file_path, "name", file_path)).name
+                for file_path in file_paths
+            )
             source = ", ".join(pdf_names)
             source_key = upload_signature(file_paths)
         else:
@@ -178,7 +182,9 @@ def ingest_uploaded_documents(
         yield history, state, status_text(state)
 
 
-def chat(message: str, history: list[dict] | None, state: dict, file_paths: list[str] | None):
+def chat(
+    message: str, history: list[dict] | None, state: dict, file_paths: list[str] | None
+):
     message = (message or "").strip()
     if not message:
         yield "", history, state, status_text(state)
@@ -190,12 +196,9 @@ def chat(message: str, history: list[dict] | None, state: dict, file_paths: list
 
     try:
         current_upload_key = upload_signature(file_paths) if file_paths else None
-        needs_reindex = (
-            not state.get("ready")
-            or (
-                current_upload_key is not None
-                and current_upload_key != state.get("source_key")
-            )
+        needs_reindex = not state.get("ready") or (
+            current_upload_key is not None
+            and current_upload_key != state.get("source_key")
         )
 
         history.append({"role": "user", "content": message})
@@ -214,7 +217,7 @@ def chat(message: str, history: list[dict] | None, state: dict, file_paths: list
             yield "", history, state, status
 
         log_queue = Queue()
-        result_box: dict[str, object] = {"result": None, "error": None}
+        result_box: dict[str, Any] = {"result": None, "error": None}
 
         def run_agent() -> None:
             try:
@@ -250,9 +253,14 @@ def chat(message: str, history: list[dict] | None, state: dict, file_paths: list
                     if result is not None:
                         if streamed_logs.strip():
                             set_trace_entry(history, streamed_logs)
-                            history.append({"role": "assistant", "content": result["final_answer"]})
+                            history.append(
+                                {"role": "assistant", "content": result["final_answer"]}
+                            )
                         else:
-                            history[-1] = {"role": "assistant", "content": result["final_answer"]}
+                            history[-1] = {
+                                "role": "assistant",
+                                "content": result["final_answer"],
+                            }
                     yield "", history, state, status
                     return
 

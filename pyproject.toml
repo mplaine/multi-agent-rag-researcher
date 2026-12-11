@@ -1,0 +1,25 @@
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # Pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "RUF", # Ruff-specific rules
+]
+# The formatter controls the line length. Long strings, such as prompts, can go past the limit.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# These files must change sys.path or load .env before the project imports.
+"run_orchestrator.py" = ["E402"]
+"ui/gradio_app.py" = ["E402"]
+"ui/gradio_handlers.py" = ["E402"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"

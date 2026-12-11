@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from uuid import uuid4
 from pathlib import Path
+from uuid import uuid4
 
 from dotenv import load_dotenv
 
@@ -11,6 +11,7 @@ from memory import init_memory
 from orchestrator_agent import orchestrator_agent
 from qdrant_vector_database import close_qdrant_client, ingest_documents
 
+
 def initialize_app(pdf_dir: Path) -> None:
     init_memory()
     print("Ingesting documents...")
@@ -18,6 +19,7 @@ def initialize_app(pdf_dir: Path) -> None:
     print(
         f"{info['num_pdfs']} PDFs ingested to Qdrant collection {info['collection_name']}"
     )
+
 
 def chat_with_supervisor(session_id: str | None = None) -> None:
     if session_id is None:
@@ -38,6 +40,7 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
         result = orchestrator_agent(user_query, session_id=session_id, verbose=True)
         print("Assistant:", result["final_answer"])
         print()
+
 
 if __name__ == "__main__":
     pdf_dir = Path("docs")

@@ -102,12 +102,15 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── ui/                           # Gradio app and UI handlers
 ├── utils/
 │   ├── requirements.txt          # Python dependencies
+│   ├── requirements-dev.txt      # Development tools
 │   ├── memory.db                 # Created at runtime
 │   └── qdrant_storage/           # Created at runtime
 ├── worker_agents/                # Retriever, writer, and verifier
 ├── .env                          # Local API keys
 ├── .env.example                  # Template for .env
+├── .pre-commit-config.yaml       # Git pre-commit hooks
 ├── orchestrator_agent.py         # Main coordinator
+├── pyproject.toml                # Ruff and Pyright settings
 └── run_orchestrator.py           # CLI entry point
 ```
 
@@ -183,6 +186,56 @@ python3 ui/gradio_app.py
 ```
 
 The UI automatically loads the default PDFs from `docs/` on startup. If you upload new PDFs, they replace the active indexed document set for that UI session.
+
+## Development
+
+The project uses these tools to check code quality:
+
+-   [Ruff](https://docs.astral.sh/ruff/) finds lint errors and formats the code.
+-   [Pyright](https://microsoft.github.io/pyright/) checks the types.
+-   [pre-commit](https://pre-commit.com/) runs Ruff and Pyright before each commit.
+
+The `pyproject.toml` file holds the settings for Ruff and Pyright.
+
+1. Activate the conda environment:
+
+```bash
+conda activate multi-agent-rag-researcher
+```
+
+2. Install the development tools:
+
+```bash
+pip install -r utils/requirements-dev.txt
+```
+
+3. Install the Git hook:
+
+```bash
+pre-commit install
+```
+
+After this step, each `git commit` runs the checks. Ruff checks the staged Python files, and Pyright checks the full project. If a check fails, Git stops the commit. Ruff can fix some errors itself. If Ruff changes a file, add the file again and commit again.
+
+To run all checks on all files, use this command:
+
+```bash
+pre-commit run --all-files
+```
+
+To run each tool alone, use these commands:
+
+```bash
+ruff check --fix
+```
+
+```bash
+ruff format
+```
+
+```bash
+pyright
+```
 
 ## Notes
 

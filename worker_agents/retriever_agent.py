@@ -1,11 +1,14 @@
 import json
 import os
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Literal
+
 from pydantic import BaseModel
+from tavily import TavilyClient
+
 from memory import infer_route_used
 from qdrant_vector_database import get_indexed_document_catalog, similarity_search
+
 from .model_runner import run_model
-from tavily import TavilyClient
 
 """
 Retriever Agent 
@@ -20,23 +23,24 @@ If local document evidence is weak or missing, it can fall back to web search
 to gather broader context.
 """
 
-tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY")) 
+tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
 
 # Structured output returned by the retriever agent.
 class ResearchEvidencePack(BaseModel):
     query: str
     route_used: Literal["documents", "web", "both", "none"]
     summary: str
-    document_evidence: Optional[Dict[str, Any]] = None
-    web_evidence: Optional[Dict[str, Any]] = None
+    document_evidence: dict[str, Any] | None = None
+    web_evidence: dict[str, Any] | None = None
 
 
 # Retrieve relevant document evidence for a query.
 def retrieve_document(
     query: str,
     per_doc_topk: int = 4,
-    score_threshold: Optional[float] = 0.2,
-) -> Dict[str, Any]:
+    score_threshold: float | None = 0.2,
+) -> dict[str, Any]:
     try:
         results = similarity_search(
             query=query,
@@ -53,8 +57,8 @@ def retrieve_document(
         "query": query,
         "summary": (
             "Retrieved relevant evidence from the uploaded PDFs."
-            if results else
-            "No sufficiently relevant evidence was found in the uploaded PDFs."
+            if results
+            else "No sufficiently relevant evidence was found in the uploaded PDFs."
         ),
         "chunks": [
             {
@@ -70,8 +74,9 @@ def retrieve_document(
         ],
     }
 
+
 # Search the web for supporting context.
-def web_search(query: str, num_results: int = 5) -> Dict[str, Any]:
+def web_search(query: str, num_results: int = 5) -> dict[str, Any]:
     if tavily is None:
         return {"query": query, "results": []}
 
@@ -173,29 +178,33 @@ Rules:
 - After tool use, return a short retrieval summary, not a user-facing answer.
 """
 
+
 def retriever_agent(
     user_query: str,
     *,
     last_user_query: str = "",
     verbose: bool = False,
 ) -> ResearchEvidencePack:
-    
-    previous_response_id: Optional[str] = None
+
+    previous_response_id: str | None = None
 
     # Expose indexed document titles so the model can judge whether the PDFs
     # are relevant before choosing a retrieval tool.
     document_catalog = get_indexed_document_catalog()
-    indexed_documents_text = "\n".join(
-        f"- {item['title']} (file: {item['file_name']})"
-        for item in document_catalog
-    ) or "- None"
+    indexed_documents_text = (
+        "\n".join(
+            f"- {item['title']} (file: {item['file_name']})"
+            for item in document_catalog
+        )
+        or "- None"
+    )
     pending_input: Any = (
         f"Current user query: {user_query.strip()}\n"
         f"Last user query: {last_user_query.strip() or 'None'}\n"
         f"Indexed document titles and topic hints:\n{indexed_documents_text}"
     )
-    document_evidence: Optional[Dict[str, Any]] = None
-    web_evidence: Optional[Dict[str, Any]] = None
+    document_evidence: dict[str, Any] | None = None
+    web_evidence: dict[str, Any] | None = None
     summary = ""
 
     # Allow a few tool-call rounds before finalizing the retrieval summary.
@@ -211,7 +220,9 @@ def retriever_agent(
         previous_response_id = response.id
 
         tool_results = []
-        function_calls = [item for item in response.output if item.type == "function_call"]
+        function_calls = [
+            item for item in response.output if item.type == "function_call"
+        ]
 
         if not function_calls:
             # If the model stops calling tools, treat its final text as the
@@ -254,6 +265,10 @@ def retriever_agent(
         query=user_query,
         route_used=route_used,
         summary=summary,
-        document_evidence=document_evidence if document_evidence and document_evidence.get("chunks") else None,
-        web_evidence=web_evidence if web_evidence and web_evidence.get("results") else None,
+        document_evidence=document_evidence
+        if document_evidence and document_evidence.get("chunks")
+        else None,
+        web_evidence=web_evidence
+        if web_evidence and web_evidence.get("results")
+        else None,
     )

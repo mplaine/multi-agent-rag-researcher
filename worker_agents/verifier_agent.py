@@ -12,6 +12,8 @@ by the writer agent.
 It checks the content and claims in the draft against the evidence
 before returning the final verified report.
 """
+
+
 def verifier_agent(
     user_query: str,
     written_draft: str,
@@ -21,8 +23,7 @@ def verifier_agent(
     if verbose:
         print("[Verifier Agent] Verifying report...")
 
-    instructions = (
-        """
+    instructions = """
         Verify the draft against the evidence and the user query, then return only the final answer.
         Start with the answer and make sure it directly answers the user's question.
         Remove anything that is supported by the evidence but does not answer the query.
@@ -41,7 +42,6 @@ def verifier_agent(
         If the evidence is weak, incomplete, or not enough for a confident conclusion, say so.
         End the answer immediately after the last cited sentence.
         """
-    )
 
     # Pass the query, report draft, and evidence together so the verifier can
     # check the claims and return the final verified report.

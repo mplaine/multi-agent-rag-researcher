@@ -1,6 +1,7 @@
-from datetime import datetime
 import json
-from typing import Any, Dict
+from datetime import datetime
+from typing import Any
+
 from memory import (
     build_evidence_context,
     get_session_context,
@@ -13,6 +14,7 @@ from worker_agents import (
     verifier_agent,
     writer_agent,
 )
+
 """
 Orchestrator 
 =====================================================================================
@@ -132,8 +134,7 @@ ORCHESTRATOR_TOOL_SCHEMAS = [
 ]
 
 # Instructions guiding the LLM's behavior in Orchestrator
-ORCHESTRATOR_INSTRUCTIONS = (
-    f"""
+ORCHESTRATOR_INSTRUCTIONS = """
     You coordinate three worker agents: retriever, writer, and verifier.
 
     Classify each user turn as one of:
@@ -160,9 +161,9 @@ ORCHESTRATOR_INSTRUCTIONS = (
     - Activate evidence before writing, and write before verifying.
     - Return the verifier output when available.
     """
-)
 ORCHESTRATOR_MODEL = "gpt-6-luna"
 ORCHESTRATOR_REASONING_EFFORT = "low"
+
 
 # Format the current orchestration state for the model.
 def build_orchestrator_prompt_context(state: dict[str, Any]) -> str:
@@ -177,6 +178,7 @@ def build_orchestrator_prompt_context(state: dict[str, Any]) -> str:
         f"Cached evidence summary:\n{state['cached_evidence_summary']}\n\n"
         f"Current evidence summary:\n{evidence_context['summary']}"
     )
+
 
 """
 Helper memory handler functions used in the Orchestrator
@@ -193,12 +195,13 @@ be reused for followup questions when still relevant.
 - context for the session to support followup questions and evidence reuse.
 """
 
+
 def orchestrator_agent(
     user_query: str,
     session_id: str = "default",
     verbose: bool = True,
-) -> Dict[str, Any]:
-    
+) -> dict[str, Any]:
+
     # Load session context for follow-up questions and cached evidence reuse.
     session_context = get_session_context(session_id)
     cached_evidence_json = session_context["cached_evidence_json"]
@@ -218,7 +221,9 @@ def orchestrator_agent(
         "verification": "",
         "final_answer": "",
     }
-    evidence_already_active = "Evidence is already active for this turn; proceed to writing."
+    evidence_already_active = (
+        "Evidence is already active for this turn; proceed to writing."
+    )
 
     response = run_model(
         instructions=ORCHESTRATOR_INSTRUCTIONS,
@@ -233,11 +238,16 @@ def orchestrator_agent(
 
     # Allow up to 4 orchestration rounds before stopping.
     for _ in range(4):
-        function_calls = [item for item in response.output if item.type == "function_call"]
+        function_calls = [
+            item for item in response.output if item.type == "function_call"
+        ]
 
         # If the model does not request any tools, return its direct reply.
         if not function_calls:
-            state["final_answer"] = response.output_text or "I couldn't find enough evidence to answer that."
+            state["final_answer"] = (
+                response.output_text
+                or "I couldn't find enough evidence to answer that."
+            )
             save_last_user_query(session_id, user_query)
             return state
 
@@ -282,7 +292,10 @@ def orchestrator_agent(
                         save_evidence(session_id, state["user_query"], output)
                         state["cached_evidence_summary"] = evidence_context["summary"]
                     else:
-                        output = evidence_pack.summary or "Retriever could not gather enough evidence."
+                        output = (
+                            evidence_pack.summary
+                            or "Retriever could not gather enough evidence."
+                        )
 
             elif name in {"call_writer_agent", "call_verifier_agent"}:
                 evidence_context = build_evidence_context(
@@ -305,7 +318,9 @@ def orchestrator_agent(
                 elif not state["written_draft"]:
                     output = "Cannot verify yet because no report draft exists."
                 elif not formatted_evidence:
-                    output = "Cannot verify yet because no retrieval evidence is active."
+                    output = (
+                        "Cannot verify yet because no retrieval evidence is active."
+                    )
                 else:
                     if verbose:
                         print("[ORCHESTRATOR] Initializing Verifier Agent...")
@@ -348,7 +363,9 @@ def orchestrator_agent(
         state["final_answer"] = state["verification"]
         save_last_user_query(session_id, user_query)
     else:
-        state["final_answer"] = "Stopped because the maximum number of orchestration steps was reached."
+        state["final_answer"] = (
+            "Stopped because the maximum number of orchestration steps was reached."
+        )
 
     if verbose:
         print("[ORCHESTRATOR] Workflow complete.")

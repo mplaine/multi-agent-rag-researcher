@@ -4,8 +4,8 @@ from .verifier_agent import verifier_agent
 from .writer_agent import writer_agent
 
 __all__ = [
-    "run_model",
     "retriever_agent",
-    "writer_agent",
+    "run_model",
     "verifier_agent",
+    "writer_agent",
 ]

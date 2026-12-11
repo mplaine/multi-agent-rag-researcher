@@ -5,6 +5,7 @@ from pathlib import Path
 
 import gradio as gr
 from dotenv import load_dotenv
+from gradio.themes import Soft
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
@@ -80,7 +81,7 @@ CHATBOT_SCROLL_HEAD = f"""
 }})();
 </script>
 """
-with gr.Blocks(theme=gr.themes.Soft()) as demo:
+with gr.Blocks(theme=Soft()) as demo:
     gr.HTML(CHATBOT_SCROLL_HEAD)
     gr.Markdown(
         "## Multi-Agent Research RAG\n"
@@ -114,13 +115,19 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
     )
 
     demo.load(load_default_docs, inputs=app_state, outputs=[app_state, status])
-    clear_button.click(clear_chat, inputs=app_state, outputs=[chatbot, app_state, status])
+    clear_button.click(
+        clear_chat, inputs=app_state, outputs=[chatbot, app_state, status]
+    )
     uploads.change(
         ingest_uploaded_documents,
         inputs=[uploads, chatbot, app_state],
         outputs=[chatbot, app_state, status],
     )
-    message.submit(chat, inputs=[message, chatbot, app_state, uploads], outputs=[message, chatbot, app_state, status])
+    message.submit(
+        chat,
+        inputs=[message, chatbot, app_state, uploads],
+        outputs=[message, chatbot, app_state, status],
+    )
 
 demo.queue(default_concurrency_limit=1)
 

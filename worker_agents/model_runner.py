@@ -1,26 +1,30 @@
 import os
 from functools import lru_cache
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from openai import OpenAI
+
 
 @lru_cache(maxsize=1)
 def get_openai_client() -> OpenAI:
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
+
 """ helper function to be used by the agents to run the LLM """
+
+
 def run_model(
-        *,
-        instructions: str,
-        input_data: Any,
-        tools: Optional[List[Dict[str, Any]]] = None,
-        previous_response_id: Optional[str] = None,
-        model: str = None,
-        reasoning_effort: Optional[str] = None,
-        text_format: Any = None,
+    *,
+    instructions: str,
+    input_data: Any,
+    tools: list[dict[str, Any]] | None = None,
+    previous_response_id: str | None = None,
+    model: str,
+    reasoning_effort: str | None = None,
+    text_format: Any = None,
 ):
     client = get_openai_client()
-    request = dict(
+    request: dict[str, Any] = dict(
         model=model,
         instructions=instructions,
         input=input_data,

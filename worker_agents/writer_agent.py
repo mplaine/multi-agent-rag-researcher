@@ -10,12 +10,13 @@ It used by the Orchestrator to write a report on the retrieved information
 from the retriever agent.
 Main role is to draft a clear, grounded response from the evidence it receives.
 """
+
+
 def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> str:
     if verbose:
         print("[Writer Agent] Writing report...")
 
-    instructions = (
-        """
+    instructions = """
         Answer the user using only the evidence.
         Start with the answer.
         Be clear, complete, and concise.
@@ -31,13 +32,9 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
         If the evidence is weak or incomplete, say so.
         Do not end with a question, a suggestion for the user to ask a follow-up, or an offer for more help.
         """
-    )
 
     # Pass the user query together with the retrieval context for drafting.
-    input_text = (
-        f"User query: {user_query}\n\n"
-        f"Evidence:\n{evidence_text}"
-    )
+    input_text = f"User query: {user_query}\n\nEvidence:\n{evidence_text}"
 
     response = run_model(
         instructions=instructions,

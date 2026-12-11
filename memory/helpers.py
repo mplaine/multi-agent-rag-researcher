@@ -1,8 +1,11 @@
 import json
-from typing import Any
+from typing import Any, Literal
+
 
 # infer route used from available document and web evidence
-def infer_route_used(document_chunks: list[Any], web_results: list[Any]) -> str:
+def infer_route_used(
+    document_chunks: list[Any], web_results: list[Any]
+) -> Literal["documents", "web", "both", "none"]:
     if document_chunks and web_results:
         return "both"
     if document_chunks:
@@ -34,7 +37,9 @@ def build_evidence_context(
     web_evidence = payload.get("web_evidence") or {}
     document_chunks = document_evidence.get("chunks") or []
     web_results = web_evidence.get("results") or []
-    route_used = payload.get("route_used") or infer_route_used(document_chunks, web_results)
+    route_used = payload.get("route_used") or infer_route_used(
+        document_chunks, web_results
+    )
     retrieval_summary = payload.get("summary") or "None"
     has_evidence = bool(document_chunks or web_results)
     summary = "\n".join(
@@ -54,10 +59,15 @@ def build_evidence_context(
         }
 
     formatted_evidence = "\n\n".join(
-        section for section in [
+        section
+        for section in [
             f"Retrieval summary:\nRoute used: {route_used}\nSummary: {retrieval_summary}",
-            f"Document evidence:\n{json.dumps(document_evidence, indent=2)}" if document_chunks else "",
-            f"Web evidence:\n{json.dumps(web_evidence, indent=2)}" if web_results else "",
+            f"Document evidence:\n{json.dumps(document_evidence, indent=2)}"
+            if document_chunks
+            else "",
+            f"Web evidence:\n{json.dumps(web_evidence, indent=2)}"
+            if web_results
+            else "",
         ]
         if section
     )

@@ -1,15 +1,15 @@
 import atexit
-from functools import lru_cache
+import contextlib
 import json
+from functools import lru_cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from qdrant_client import QdrantClient
-from qdrant_client import models
+from qdrant_client import QdrantClient, models
 
 """
 Qdrant Vector Database
@@ -38,15 +38,11 @@ def close_qdrant_client() -> None:
         return
 
     client = get_qdrant_client()
-    try:
+    with contextlib.suppress(Exception):
         client.close()
-    except Exception:
-        pass
 
-    try:
+    with contextlib.suppress(AttributeError):
         delattr(client, "_client")
-    except AttributeError:
-        pass
 
     get_qdrant_client.cache_clear()
 
@@ -58,7 +54,9 @@ atexit.register(close_qdrant_client)
 def extract_document_title(pdf_path: Path, pages: list[Any]) -> str:
     file_name_title = pdf_path.stem.replace("_", " ").replace("-", " ").strip()
     if pages:
-        metadata_title = " ".join(((pages[0].metadata or {}).get("title") or "").split()).strip()
+        metadata_title = " ".join(
+            ((pages[0].metadata or {}).get("title") or "").split()
+        ).strip()
         if metadata_title and metadata_title.casefold() != file_name_title.casefold():
             return metadata_title
         for line in pages[0].page_content.splitlines():
@@ -72,7 +70,9 @@ def extract_document_title(pdf_path: Path, pages: list[Any]) -> str:
 
 
 # build loaded pages and saved title catalog for pdfs
-def build_document_catalog(pdf_paths: list[Path]) -> tuple[list[Any], list[dict[str, str]]]:
+def build_document_catalog(
+    pdf_paths: list[Path],
+) -> tuple[list[Any], list[dict[str, str]]]:
     docs = []
     catalog = []
     for pdf_path in sorted(pdf_paths):
@@ -125,7 +125,9 @@ def get_indexed_document_catalog() -> list[dict[str, str]]:
     if INDEXED_DOCUMENTS_PATH.exists():
         try:
             payload = json.loads(INDEXED_DOCUMENTS_PATH.read_text(encoding="utf-8"))
-            documents = payload.get("documents", []) if payload.get("version") == 2 else []
+            documents = (
+                payload.get("documents", []) if payload.get("version") == 2 else []
+            )
             if documents:
                 return documents
         except (OSError, json.JSONDecodeError):
@@ -151,7 +153,8 @@ def get_indexed_document_catalog() -> list[dict[str, str]]:
             if document_name:
                 document_catalog.setdefault(
                     document_name,
-                    payload.get("document_title") or extract_document_title(Path(document_name), []),
+                    payload.get("document_title")
+                    or extract_document_title(Path(document_name), []),
                 )
         if offset is None:
             break
@@ -195,7 +198,7 @@ def create_document_embeddings(chunks: list[Any]) -> list[models.PointStruct]:
                 "source": chunk.metadata.get("source", ""),
             },
         )
-        for chunk, vector in zip(chunks, vectors)
+        for chunk, vector in zip(chunks, vectors, strict=True)
     ]
 
 
@@ -232,7 +235,7 @@ def ingest_documents(pdf_dir: Path) -> dict:
 
     document_embeddings = create_document_embeddings(document_chunks)
     for index in range(0, len(document_embeddings), 128):
-        batch = document_embeddings[index:index + 128]
+        batch = document_embeddings[index : index + 128]
         client.upsert(
             collection_name=COLLECTION_NAME,
             points=batch,
@@ -252,15 +255,17 @@ def ingest_documents(pdf_dir: Path) -> dict:
 def similarity_search(
     query: str,
     per_doc_topk: int = 3,
-    max_results: Optional[int] = None,
-    score_threshold: Optional[float] = None,
+    max_results: int | None = None,
+    score_threshold: float | None = None,
 ) -> list[dict[str, Any]]:
     client = get_qdrant_client()
     if not client.collection_exists(COLLECTION_NAME):
         return []
 
     query_vector = embedding_model.embed_query(query)
-    fetch_limit = max(max_results or 0, per_doc_topk * OVERSAMPLE_FACTOR, MIN_FETCH_LIMIT)
+    fetch_limit = max(
+        max_results or 0, per_doc_topk * OVERSAMPLE_FACTOR, MIN_FETCH_LIMIT
+    )
     points = client.query_points(
         collection_name=COLLECTION_NAME,
         query=query_vector,
