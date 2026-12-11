@@ -102,12 +102,13 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── docs/                         # Default PDF files
 ├── src/rag_researcher/
 │   ├── agents/                   # Orchestrator, retriever, writer and verifier
-│   ├── memory/                   # SQLite session memory
 │   ├── retrieval/                # PDF ingestion, Qdrant search and Tavily web search
 │   ├── ui/                       # Gradio app and UI handlers
 │   ├── cli.py                    # CLI entry point
 │   ├── config.py                 # File paths and model names
-│   └── llm.py                    # OpenAI Responses API calls
+│   ├── evidence.py               # Typed evidence that the agents pass on
+│   ├── llm.py                    # OpenAI Responses API calls
+│   └── memory.py                 # SQLite session memory
 ├── .env                          # Local API keys (not in git)
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks

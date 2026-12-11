@@ -248,12 +248,12 @@ def chat(
                         if streamed_logs.strip():
                             set_trace_entry(history, streamed_logs)
                             history.append(
-                                {"role": "assistant", "content": result["final_answer"]}
+                                {"role": "assistant", "content": result.final_answer}
                             )
                         else:
                             history[-1] = {
                                 "role": "assistant",
-                                "content": result["final_answer"],
+                                "content": result.final_answer,
                             }
                     yield "", history, state, status
                     return

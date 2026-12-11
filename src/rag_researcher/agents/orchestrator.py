@@ -1,14 +1,14 @@
 import json
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
 
 from rag_researcher.agents.retriever import retriever_agent
 from rag_researcher.agents.verifier import verifier_agent
 from rag_researcher.agents.writer import writer_agent
 from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+from rag_researcher.evidence import ResearchEvidencePack
 from rag_researcher.llm import run_model
 from rag_researcher.memory import (
-    build_evidence_context,
     get_session_context,
     save_evidence,
     save_last_user_query,
@@ -162,18 +162,38 @@ ORCHESTRATOR_INSTRUCTIONS = """
     """
 
 
+@dataclass
+class OrchestratorState:
+    """The state of one orchestrator turn."""
+
+    session_id: str
+    user_query: str
+    current_date: str
+    last_user_query: str
+    cached_query: str
+    cached_evidence: ResearchEvidencePack | None
+    evidence: ResearchEvidencePack | None = None
+    retrieval_attempted: bool = False
+    written_draft: str = ""
+    verification: str = ""
+    final_answer: str = ""
+
+
+def evidence_status(evidence: ResearchEvidencePack | None) -> str:
+    return evidence.status_summary() if evidence else "None"
+
+
 # Format the current orchestration state for the model.
-def build_orchestrator_prompt_context(state: dict[str, Any]) -> str:
-    evidence_context = build_evidence_context(state["evidence_json"])
+def build_orchestrator_prompt_context(state: OrchestratorState) -> str:
     return (
-        f"- current_date: {state['current_date']}\n"
-        f"- last_user_query: {state['last_user_query'] or 'None'}\n"
-        f"- cached_query: {state['cached_query'] or 'None'}\n"
-        f"- retrieval_attempted: {state['retrieval_attempted']}\n"
-        f"- has_written_draft: {bool(state['written_draft'])}\n"
-        f"- has_verification: {bool(state['verification'])}\n\n"
-        f"Cached evidence summary:\n{state['cached_evidence_summary']}\n\n"
-        f"Current evidence summary:\n{evidence_context['summary']}"
+        f"- current_date: {state.current_date}\n"
+        f"- last_user_query: {state.last_user_query or 'None'}\n"
+        f"- cached_query: {state.cached_query or 'None'}\n"
+        f"- retrieval_attempted: {state.retrieval_attempted}\n"
+        f"- has_written_draft: {bool(state.written_draft)}\n"
+        f"- has_verification: {bool(state.verification)}\n\n"
+        f"Cached evidence summary:\n{evidence_status(state.cached_evidence)}\n\n"
+        f"Current evidence summary:\n{evidence_status(state.evidence)}"
     )
 
 
@@ -187,9 +207,8 @@ be reused for followup questions when still relevant.
 
 - save_last_user_query: saves the latest user query for followup questions.
 
-- build_evidence_context: parses saved evidence_json and returns a summary evidence status, and formatted evidence.
-- get_session_context: returns the latest user query and cached evidence
-- context for the session to support followup questions and evidence reuse.
+- get_session_context: returns the latest user query and the cached evidence
+for the session to support followup questions and evidence reuse.
 """
 
 
@@ -197,27 +216,20 @@ def orchestrator_agent(
     user_query: str,
     session_id: str = "default",
     verbose: bool = True,
-) -> dict[str, Any]:
+) -> OrchestratorState:
 
     # Load session context for follow-up questions and cached evidence reuse.
     session_context = get_session_context(session_id)
-    cached_evidence_json = session_context["cached_evidence_json"]
 
-    # Current date to support time-aware decisions.
-    current_date = datetime.now().astimezone().date().isoformat()
-
-    state = {
-        "user_query": user_query,
-        "current_date": current_date,
-        "last_user_query": session_context["last_user_query"],
-        "cached_query": session_context["cached_query"],
-        "cached_evidence_summary": session_context["cached_evidence_summary"],
-        "retrieval_attempted": False,
-        "evidence_json": "",
-        "written_draft": "",
-        "verification": "",
-        "final_answer": "",
-    }
+    state = OrchestratorState(
+        session_id=session_id,
+        user_query=user_query,
+        # Current date to support time-aware decisions.
+        current_date=datetime.now().astimezone().date().isoformat(),
+        last_user_query=session_context.last_user_query,
+        cached_query=session_context.cached_query,
+        cached_evidence=session_context.cached_evidence,
+    )
     evidence_already_active = (
         "Evidence is already active for this turn; proceed to writing."
     )
@@ -241,7 +253,7 @@ def orchestrator_agent(
 
         # If the model does not request any tools, return its direct reply.
         if not function_calls:
-            state["final_answer"] = (
+            state.final_answer = (
                 response.output_text
                 or "I couldn't find enough evidence to answer that."
             )
@@ -255,66 +267,59 @@ def orchestrator_agent(
             args = json.loads(call.arguments)
 
             if name == "reuse_cached_evidence":
-                if state["evidence_json"]:
+                if state.evidence:
                     output = evidence_already_active
-                elif cached_evidence_json:
+                elif state.cached_evidence:
                     if verbose:
                         print("[ORCHESTRATOR] Reusing cached evidence.")
-                    state["evidence_json"] = cached_evidence_json
-                    state["cached_query"] = session_context["cached_query"]
+                    state.evidence = state.cached_evidence
                     output = f"Reused cached evidence: {args['reason']}"
                 else:
                     output = "No cached evidence is available to reuse."
 
             elif name == "call_retriever_agent":
-                if state["evidence_json"]:
+                if state.evidence:
                     output = evidence_already_active
-                elif state["retrieval_attempted"]:
+                elif state.retrieval_attempted:
                     output = "Retrieval has already been attempted for this turn."
                 else:
-                    state["retrieval_attempted"] = True
+                    state.retrieval_attempted = True
                     if verbose:
                         print("[ORCHESTRATOR] Initializing Retriever Agent...")
                     evidence_pack = retriever_agent(
-                        args["query"].strip() or state["user_query"],
-                        last_user_query=state["last_user_query"],
+                        args["query"].strip() or state.user_query,
+                        last_user_query=state.last_user_query,
                         verbose=verbose,
                     )
                     output = evidence_pack.model_dump_json()
-                    evidence_context = build_evidence_context(output)
-                    if evidence_context["has_evidence"]:
-                        state["evidence_json"] = output
-                        state["cached_query"] = state["user_query"]
-                        # save retrieved evidence
-                        save_evidence(session_id, state["user_query"], output)
-                        state["cached_evidence_summary"] = evidence_context["summary"]
+                    if evidence_pack.has_evidence:
+                        state.evidence = evidence_pack
+                        state.cached_query = state.user_query
+                        state.cached_evidence = evidence_pack
+                        save_evidence(session_id, state.user_query, evidence_pack)
                     else:
                         output = (
                             evidence_pack.summary
                             or "Retriever could not gather enough evidence."
                         )
 
-            elif name in {"call_writer_agent", "call_verifier_agent"}:
-                evidence_context = build_evidence_context(
-                    state["evidence_json"],
-                    include_formatted_evidence=True,
-                )
-                formatted_evidence = evidence_context["formatted_evidence"]
-                if name == "call_writer_agent":
-                    if not formatted_evidence:
-                        output = "Cannot write yet because no retrieval evidence has been activated."
-                    else:
-                        if verbose:
-                            print("[ORCHESTRATOR] Initializing Writer Agent...")
-                        output = writer_agent(
-                            user_query=state["user_query"],
-                            evidence_text=formatted_evidence,
-                            verbose=verbose,
-                        )
-                        state["written_draft"] = output
-                elif not state["written_draft"]:
+            elif name == "call_writer_agent":
+                if state.evidence is None:
+                    output = "Cannot write yet because no retrieval evidence has been activated."
+                else:
+                    if verbose:
+                        print("[ORCHESTRATOR] Initializing Writer Agent...")
+                    output = writer_agent(
+                        user_query=state.user_query,
+                        evidence_text=state.evidence.formatted(),
+                        verbose=verbose,
+                    )
+                    state.written_draft = output
+
+            elif name == "call_verifier_agent":
+                if not state.written_draft:
                     output = "Cannot verify yet because no report draft exists."
-                elif not formatted_evidence:
+                elif state.evidence is None:
                     output = (
                         "Cannot verify yet because no retrieval evidence is active."
                     )
@@ -322,12 +327,12 @@ def orchestrator_agent(
                     if verbose:
                         print("[ORCHESTRATOR] Initializing Verifier Agent...")
                     output = verifier_agent(
-                        user_query=state["user_query"],
-                        written_draft=state["written_draft"],
-                        evidence_text=formatted_evidence,
+                        user_query=state.user_query,
+                        written_draft=state.written_draft,
+                        evidence_text=state.evidence.formatted(),
                         verbose=verbose,
                     )
-                    state["verification"] = output
+                    state.verification = output
 
             else:
                 output = "Unknown tool name."
@@ -356,11 +361,11 @@ def orchestrator_agent(
             previous_response_id=response.id,
         )
 
-    if state["verification"]:
-        state["final_answer"] = state["verification"]
+    if state.verification:
+        state.final_answer = state.verification
         save_last_user_query(session_id, user_query)
     else:
-        state["final_answer"] = (
+        state.final_answer = (
             "Stopped because the maximum number of orchestration steps was reached."
         )
 

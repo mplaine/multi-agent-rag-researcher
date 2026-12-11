@@ -37,7 +37,7 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
             break
 
         result = orchestrator_agent(user_query, session_id=session_id, verbose=True)
-        print("Assistant:", result["final_answer"])
+        print("Assistant:", result.final_answer)
         print()
 
 

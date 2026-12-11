@@ -1,11 +1,9 @@
 import json
-from typing import Any, Literal
-
-from pydantic import BaseModel
+from typing import Any
 
 from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
 from rag_researcher.llm import run_model
-from rag_researcher.memory import infer_route_used
 from rag_researcher.retrieval import (
     get_indexed_document_catalog,
     similarity_search,
@@ -24,15 +22,6 @@ search the web for up-to-date information or use both tools.
 If local document evidence is weak or missing, it can fall back to web search
 to gather broader context.
 """
-
-
-# Structured output returned by the retriever agent.
-class ResearchEvidencePack(BaseModel):
-    query: str
-    route_used: Literal["documents", "web", "both", "none"]
-    summary: str
-    document_evidence: dict[str, Any] | None = None
-    web_evidence: dict[str, Any] | None = None
 
 
 # Retrieve relevant document evidence for a query.

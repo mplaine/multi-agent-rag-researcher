@@ -1,7 +1,10 @@
 import sqlite3
+from dataclasses import dataclass
+
+from pydantic import ValidationError
 
 from rag_researcher.config import DATA_DIR, MEMORY_DB_PATH
-from rag_researcher.memory.helpers import build_evidence_context
+from rag_researcher.evidence import ResearchEvidencePack
 
 """
 Memory
@@ -12,6 +15,15 @@ The memory keeps the latest user query for a session and the latest cached evide
 retrieved for that session. This allows the orchestrator to support followup questions
 and reuse evidence when it is still relevant.
 """
+
+
+@dataclass(frozen=True)
+class SessionContext:
+    """The stored state of one session."""
+
+    last_user_query: str = ""
+    cached_query: str = ""
+    cached_evidence: ResearchEvidencePack | None = None
 
 
 # get sqlite connection for memory operations
@@ -62,7 +74,7 @@ def save_last_user_query(session_id: str, user_message: str) -> None:
 
 
 # save latest retrieved evidence for a given session
-def save_evidence(session_id: str, query: str, evidence_json: str) -> None:
+def save_evidence(session_id: str, query: str, evidence: ResearchEvidencePack) -> None:
     with get_memory_connection() as conn:
         conn.execute(
             """
@@ -73,12 +85,12 @@ def save_evidence(session_id: str, query: str, evidence_json: str) -> None:
                 evidence_json = excluded.evidence_json,
                 created_at = CURRENT_TIMESTAMP
             """,
-            (session_id, query, evidence_json),
+            (session_id, query, evidence.model_dump_json()),
         )
 
 
 # get latest session query and cached evidence context
-def get_session_context(session_id: str) -> dict[str, str]:
+def get_session_context(session_id: str) -> SessionContext:
     with get_memory_connection() as conn:
         session_row = conn.execute(
             """
@@ -97,23 +109,22 @@ def get_session_context(session_id: str) -> dict[str, str]:
             (session_id,),
         ).fetchone()
 
-    context = {
-        "last_user_query": session_row["last_user_query"] if session_row else "",
-        "cached_query": "",
-        "cached_evidence_json": "",
-        "cached_evidence_summary": "None",
-    }
+    last_user_query = session_row["last_user_query"] if session_row else ""
     if not evidence_row:
-        return context
+        return SessionContext(last_user_query=last_user_query)
 
-    evidence_json = evidence_row["evidence_json"]
-    evidence_context = build_evidence_context(evidence_json)
-    if not evidence_context["has_evidence"]:
-        return context
+    # A row that does not match the current evidence model counts as no cached evidence.
+    try:
+        evidence = ResearchEvidencePack.model_validate_json(
+            evidence_row["evidence_json"]
+        )
+    except ValidationError:
+        return SessionContext(last_user_query=last_user_query)
+    if not evidence.has_evidence:
+        return SessionContext(last_user_query=last_user_query)
 
-    return {
-        **context,
-        "cached_query": evidence_row["query"],
-        "cached_evidence_json": evidence_json,
-        "cached_evidence_summary": evidence_context["summary"],
-    }
+    return SessionContext(
+        last_user_query=last_user_query,
+        cached_query=evidence_row["query"],
+        cached_evidence=evidence,
+    )
