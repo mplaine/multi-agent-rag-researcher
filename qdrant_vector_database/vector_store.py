@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
-from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -23,11 +22,8 @@ similarity search and the indexed document catalog used by the retriever.
 """
 
 UTILS_DIR = Path(__file__).resolve().parents[1] / "utils"
-ENV_FILE_PATH = UTILS_DIR / "var.env"
 QDRANT_STORAGE_PATH = UTILS_DIR / "qdrant_storage"
 INDEXED_DOCUMENTS_PATH = UTILS_DIR / "indexed_documents.json"
-
-load_dotenv(ENV_FILE_PATH)
 
 
 # get shared qdrant client for local vector storage

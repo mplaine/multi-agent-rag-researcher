@@ -3,6 +3,10 @@ from __future__ import annotations
 from uuid import uuid4
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
 from memory import init_memory
 from orchestrator_agent import orchestrator_agent
 from qdrant_vector_database import close_qdrant_client, ingest_documents

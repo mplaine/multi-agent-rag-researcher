@@ -102,10 +102,11 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── ui/                           # Gradio app and UI handlers
 ├── utils/
 │   ├── requirements.txt          # Python dependencies
-│   ├── var.env                   # Local API keys
 │   ├── memory.db                 # Created at runtime
 │   └── qdrant_storage/           # Created at runtime
 ├── worker_agents/                # Retriever, writer, and verifier
+├── .env                          # Local API keys
+├── .env.example                  # Template for .env
 ├── orchestrator_agent.py         # Main coordinator
 └── run_orchestrator.py           # CLI entry point
 ```
@@ -145,14 +146,17 @@ conda activate multi-agent-rag-researcher
 pip install -r utils/requirements.txt
 ```
 
-5. Create a `utils/var.env` file and store your API keys:
+5. Copy the `.env.example` template to a new `.env` file:
 
-```env
-OPENAI_API_KEY=your_openai_api_key
-TAVILY_API_KEY=your_tavily_api_key
+```bash
+cp .env.example .env
 ```
 
-6. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
+6. Open `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY` to your API keys.
+
+    Git ignores the `.env` file, so your keys stay out of the repository. The apps load `.env` at startup. A variable that you set in the shell overrides the value in `.env`.
+
+7. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
 
 ## Run Project
 

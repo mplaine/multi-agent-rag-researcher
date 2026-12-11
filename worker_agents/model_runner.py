@@ -1,15 +1,8 @@
 import os
 from functools import lru_cache
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
 from openai import OpenAI
-
-UTILS_DIR = Path(__file__).resolve().parents[1] / "utils"
-ENV_FILE_PATH = UTILS_DIR / "var.env"
-
-load_dotenv(ENV_FILE_PATH)
 
 @lru_cache(maxsize=1)
 def get_openai_client() -> OpenAI:
