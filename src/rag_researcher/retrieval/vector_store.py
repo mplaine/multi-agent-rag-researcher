@@ -10,7 +10,7 @@ import tiktoken
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langfuse import get_client, observe
+from langfuse import get_client, observe, propagate_attributes
 from qdrant_client import QdrantClient, models
 
 from rag_researcher.config import (
@@ -206,6 +206,12 @@ def corpus_collection_name(pdf_paths: list[Path]) -> str:
 @observe(name="ingest-documents", capture_input=False)
 def ingest_documents(pdf_dir: Path) -> dict[str, Any]:
     get_client().update_current_span(input=str(pdf_dir))
+    # Each observation of the ingest gets the trace name, so Langfuse can filter them by that name.
+    with propagate_attributes(trace_name="ingest-documents"):
+        return index_documents(pdf_dir)
+
+
+def index_documents(pdf_dir: Path) -> dict[str, Any]:
     if not pdf_dir.exists():
         raise FileNotFoundError(f"PDF directory not found: {pdf_dir}")
 
