@@ -233,6 +233,7 @@ def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
     # The orchestrator sends 4 model requests or fewer.
     reply = run_agent(
         name="orchestrator-agent",
+        model_call_name="plan-next-step",
         system_prompt=ORCHESTRATOR_INSTRUCTIONS,
         input_text=(
             f"User query: {state.user_query}\n\n"

@@ -205,7 +205,7 @@ Each question makes one trace with the name `answer-query`. The trace contains t
 
 -   The agents: `orchestrator-agent`, `retriever-agent`, `writer-agent` and `verifier-agent`
 -   The tool calls of the agents, such as `call_retriever_agent` and `retrieve_document`
--   The model calls, with the model name, the token usage and the cost
+-   The model calls, with the model name, the token usage and the cost: `plan-next-step`, `plan-retrieval`, `draft-report` and `check-report`
 -   The retrieval steps: `search-documents` and `search-web`, and the `embed-texts` embedding requests
 
 All traces of one chat have the same session ID, so the Langfuse **Sessions** view shows the full chat. Each PDF ingest makes one trace with the name `ingest-documents`.

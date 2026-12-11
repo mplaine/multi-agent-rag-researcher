@@ -13,6 +13,7 @@ class FakeChatModel(GenericFakeChatModel):
     """Return prepared replies and record each request."""
 
     requests: list[list[BaseMessage]] = Field(default_factory=list)
+    request_names: list[str | None] = Field(default_factory=list)
     bind_kwargs: dict[str, Any] = Field(default_factory=dict)
 
     def bind_tools(self, tools, **kwargs):  # type: ignore[override]
@@ -21,6 +22,7 @@ class FakeChatModel(GenericFakeChatModel):
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
         self.requests.append(messages)
+        self.request_names.append(self.name)
         return super()._generate(messages, stop, run_manager, **kwargs)
 
 
@@ -63,7 +65,10 @@ def clear_received():
 
 def run(**overrides: Any) -> str | None:
     kwargs: dict[str, Any] = dict(
-        name="test-agent", system_prompt="Use the tools.", input_text="question"
+        name="test-agent",
+        model_call_name="test-step",
+        system_prompt="Use the tools.",
+        input_text="question",
     )
     return llm.run_agent(**(kwargs | overrides))
 
@@ -74,6 +79,8 @@ def test_text_reply_ends_the_run(use_model):
     assert run() == "answer"
     assert len(model.requests) == 1
     assert model.requests[0][-1].content == "question"
+    # Langfuse names the model call with the name of the model.
+    assert model.request_names == ["test-step"]
 
 
 def test_tool_output_goes_back_to_the_model(use_model):

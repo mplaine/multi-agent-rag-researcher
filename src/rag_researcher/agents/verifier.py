@@ -50,7 +50,10 @@ def verifier_agent(
 
     return (
         run_agent(
-            name="verifier-agent", system_prompt=instructions, input_text=input_text
+            name="verifier-agent",
+            model_call_name="check-report",
+            system_prompt=instructions,
+            input_text=input_text,
         )
         or ""
     )

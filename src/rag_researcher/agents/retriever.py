@@ -152,6 +152,7 @@ def retriever_agent(
     # The final text of the model is the retrieval summary for this turn.
     summary = run_agent(
         name="retriever-agent",
+        model_call_name="plan-retrieval",
         system_prompt=RETRIEVER_INSTRUCTIONS,
         input_text=(
             f"Current user query: {user_query.strip()}\n"

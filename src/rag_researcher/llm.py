@@ -48,6 +48,7 @@ def one_tool_call_at_a_time(
 def run_agent(
     *,
     name: str,
+    model_call_name: str,
     system_prompt: str,
     input_text: str,
     tools: Sequence[BaseTool] = (),
@@ -56,6 +57,7 @@ def run_agent(
     """Run one agent on one user message and return the text reply of the model.
 
     The agent calls its tools until the model replies with text.
+    Langfuse shows each model request of the agent with the name model_call_name.
     If the caller gives max_model_calls, the agent sends that number of model requests or fewer.
     If the model still calls tools in the last request, the tools run and the function returns None.
     """
@@ -67,7 +69,7 @@ def run_agent(
             ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")
         )
     agent = create_agent(
-        get_chat_model(),
+        get_chat_model().model_copy(update={"name": model_call_name}),
         tools=list(tools),
         system_prompt=system_prompt,
         middleware=middleware,

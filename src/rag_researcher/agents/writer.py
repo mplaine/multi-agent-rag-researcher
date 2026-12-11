@@ -35,7 +35,10 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
 
     return (
         run_agent(
-            name="writer-agent", system_prompt=instructions, input_text=input_text
+            name="writer-agent",
+            model_call_name="draft-report",
+            system_prompt=instructions,
+            input_text=input_text,
         )
         or ""
     )
