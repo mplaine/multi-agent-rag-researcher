@@ -72,7 +72,7 @@ CHATBOT_SCROLL_HEAD = f"""
 }})();
 </script>
 """
-with gr.Blocks(theme=Soft()) as demo:
+with gr.Blocks() as demo:
     gr.HTML(CHATBOT_SCROLL_HEAD)
     gr.Markdown(
         "## Multi-Agent Research RAG\n"
@@ -126,7 +126,8 @@ demo.queue(default_concurrency_limit=1)
 def main() -> None:
     load_environment()
     try:
-        demo.launch()
+        # Gradio 6 takes the theme in launch(), not in the Blocks constructor.
+        demo.launch(theme=Soft())
     finally:
         close_qdrant_client()
 
