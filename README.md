@@ -115,6 +115,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
 ├── .python-version               # Python version for uv
+├── AGENTS.md                     # Rules for coding agents, such as the commit format
 ├── pyproject.toml                # Package, dependencies, Ruff and Pyright settings
 └── uv.lock                       # Exact versions of all packages
 ```
