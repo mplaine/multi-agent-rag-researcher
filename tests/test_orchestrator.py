@@ -86,6 +86,15 @@ def test_full_turn_uses_the_state(fake_workers):
     assert "has_verification: True" in output
 
 
+def test_orchestration_returns_the_verified_report(fake_workers, monkeypatch):
+    # The model rewrites the report in its last reply.
+    monkeypatch.setattr(orchestrator, "run_agent", lambda **kwargs: "rewritten")
+    state = make_state(verification="verified report")
+
+    assert run_orchestration(state, verbose=False) == "verified report"
+    assert run_orchestration(make_state(), verbose=False) == "rewritten"
+
+
 def test_orchestration_falls_back_to_the_verified_report(fake_workers, monkeypatch):
     # The model still calls tools after the last allowed request.
     monkeypatch.setattr(orchestrator, "run_agent", lambda **kwargs: None)

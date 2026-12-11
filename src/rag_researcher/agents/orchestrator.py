@@ -243,16 +243,17 @@ def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
         max_model_calls=4,
     )
 
-    # If the model stops calling tools, its direct reply is the answer.
-    if reply is not None:
-        save_last_user_query(state.session_id, state.user_query)
-        return reply or "I couldn't find enough evidence to answer that."
-
-    if verbose:
+    if reply is None and verbose:
         print("[ORCHESTRATOR] Workflow complete.")
+    # The verified report is the answer. The orchestrator model can change the citations
+    # in its reply, so the function ignores that reply.
     if state.verification:
         save_last_user_query(state.session_id, state.user_query)
         return state.verification
+    # If no report exists and the model stops calling tools, its direct reply is the answer.
+    if reply is not None:
+        save_last_user_query(state.session_id, state.user_query)
+        return reply or "I couldn't find enough evidence to answer that."
     return "Stopped because the maximum number of orchestration steps was reached."
 
 
