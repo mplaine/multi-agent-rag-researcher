@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-# Langfuse patches the OpenAI SDK when this module loads, so it also traces the LangChain embedding calls.
-import langfuse.openai  # noqa: F401
+import tiktoken
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -153,14 +152,27 @@ def get_indexed_document_catalog(collection_name: str) -> list[dict[str, str]]:
 @lru_cache(maxsize=1)
 def get_embedding_model() -> OpenAIEmbeddings:
     # The chunks and the queries are shorter than the token limit, so LangChain can send the text.
-    # Then the embedding observations in Langfuse show the text, not token IDs.
     return OpenAIEmbeddings(model=EMBEDDING_MODEL, check_embedding_ctx_length=False)
+
+
+# LangChain sends no callbacks for embeddings, so this function records them in Langfuse.
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    # Langfuse uses the token count to calculate the cost of the request.
+    encoding = tiktoken.encoding_for_model(EMBEDDING_MODEL)
+    with get_client().start_as_current_observation(
+        name="embed-texts",
+        as_type="embedding",
+        model=EMBEDDING_MODEL,
+        input=texts,
+        usage_details={"input": sum(len(encoding.encode(text)) for text in texts)},
+    ):
+        return get_embedding_model().embed_documents(texts)
 
 
 # create vector embeddings and qdrant payloads for chunks
 def create_document_embeddings(chunks: list[Any]) -> list[models.PointStruct]:
     texts = [chunk.page_content for chunk in chunks]
-    vectors = get_embedding_model().embed_documents(texts)
+    vectors = embed_texts(texts)
     return [
         models.PointStruct(
             id=str(uuid4()),
@@ -256,7 +268,7 @@ def similarity_search(
     if not client.collection_exists(collection_name):
         return []
 
-    query_vector = get_embedding_model().embed_query(query)
+    query_vector = embed_texts([query])[0]
     fetch_limit = max(
         max_results or 0, per_doc_topk * OVERSAMPLE_FACTOR, MIN_FETCH_LIMIT
     )

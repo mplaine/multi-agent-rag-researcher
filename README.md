@@ -12,8 +12,8 @@ The three worker agents are:
 
 ## Key Components
 
-1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `src/rag_researcher/config.py`)
-2. Step-by-step function calling that allows the agents to interact with one another
+1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `src/rag_researcher/config.py`). You can use a model from another provider. See [Use another model provider](#use-another-model-provider).
+2. LangChain `create_agent` agents. The orchestrator calls the worker agents as tools.
 3. Qdrant vector database for local PDF retrieval
 4. Tavily for web search
 5. SQLite for short-term memory
@@ -108,7 +108,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 │   ├── cli.py                    # CLI entry point
 │   ├── config.py                 # File paths and model names
 │   ├── evidence.py               # Typed evidence that the agents pass on
-│   ├── llm.py                    # OpenAI Responses API calls
+│   ├── llm.py                    # Chat model and LangChain agent runner
 │   └── memory.py                 # SQLite session memory
 ├── tests/                        # pytest tests (no API keys necessary)
 ├── .env                          # Local API keys (not in git)
@@ -182,6 +182,16 @@ uv run rag-researcher-ui
 
 The UI automatically loads the default PDFs from `docs/` on startup. If you upload new PDFs, they replace the active indexed document set for that UI session.
 
+## Use another model provider
+
+The agents use LangChain chat models, so they can use a model from another provider, such as Anthropic, Google or Ollama.
+
+1. Install the LangChain package of the provider, for example `uv add langchain-anthropic`.
+2. Add the API key of the provider to `.env`, for example `ANTHROPIC_API_KEY`.
+3. In `src/rag_researcher/config.py`, set `LLM_MODEL` to `"<provider>:<model>"`, for example `"anthropic:<model-name>"`.
+
+The reasoning settings apply only to OpenAI models. The embeddings always use OpenAI, so `OPENAI_API_KEY` is always necessary.
+
 ## Trace with Langfuse
 
 The app sends traces to [Langfuse](https://langfuse.com) when `.env` contains the Langfuse keys. Without the keys, the app works as usual and sends no traces.
@@ -193,9 +203,10 @@ The app sends traces to [Langfuse](https://langfuse.com) when `.env` contains th
 
 Each question makes one trace with the name `answer-query`. The trace contains these observations:
 
--   The agents: `retrieve-evidence`, `write-report` and `verify-report`
--   The model calls, with the model name and the token usage: `plan-next-step`, `plan-retrieval`, `draft-report` and `check-report`
--   The retrieval steps: `search-documents` and `search-web`, and the `reuse-cached-evidence` tool
+-   The agents: `orchestrator-agent`, `retriever-agent`, `writer-agent` and `verifier-agent`
+-   The tool calls of the agents, such as `call_retriever_agent` and `retrieve_document`
+-   The model calls, with the model name, the token usage and the cost
+-   The retrieval steps: `search-documents` and `search-web`, and the `embed-texts` embedding requests
 
 All traces of one chat have the same session ID, so the Langfuse **Sessions** view shows the full chat. Each PDF ingest makes one trace with the name `ingest-documents`.
 

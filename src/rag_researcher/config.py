@@ -16,7 +16,9 @@ MEMORY_DB_PATH = DATA_DIR / "memory.db"
 QDRANT_STORAGE_PATH = DATA_DIR / "qdrant_storage"
 
 # All agents use the same chat model and reasoning effort.
-LLM_MODEL = "gpt-6-luna"
+# The model string is "<provider>:<model>". For another provider, install its LangChain package,
+# for example langchain-anthropic, and set the API key in .env.
+LLM_MODEL = "openai:gpt-6-luna"
 REASONING_EFFORT = "low"
 
 # The vector size must match the embedding model.

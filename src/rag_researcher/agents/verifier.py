@@ -1,6 +1,4 @@
-from langfuse import get_client, observe
-
-from rag_researcher.llm import run_model
+from rag_researcher.llm import run_agent
 
 """
 Verifier Agent
@@ -13,20 +11,12 @@ before returning the final verified report.
 """
 
 
-@observe(name="verify-report", as_type="agent", capture_input=False)
 def verifier_agent(
     user_query: str,
     written_draft: str,
     evidence_text: str,
     verbose: bool = False,
 ) -> str:
-    get_client().update_current_span(
-        input={
-            "user_query": user_query,
-            "written_draft": written_draft,
-            "evidence": evidence_text,
-        }
-    )
     if verbose:
         print("[Verifier Agent] Verifying report...")
 
@@ -58,10 +48,9 @@ def verifier_agent(
         f"Evidence:\n{evidence_text}"
     )
 
-    response = run_model(
-        name="check-report",
-        instructions=instructions,
-        input_data=input_text,
-        tools=None,
+    return (
+        run_agent(
+            name="verifier-agent", system_prompt=instructions, input_text=input_text
+        )
+        or ""
     )
-    return response.output_text

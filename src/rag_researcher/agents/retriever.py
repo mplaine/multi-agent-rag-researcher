@@ -1,10 +1,11 @@
 import json
 from typing import Any
 
+from langchain_core.tools import tool
 from langfuse import get_client, observe
 
 from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
-from rag_researcher.llm import run_tool_loop
+from rag_researcher.llm import run_agent
 from rag_researcher.retrieval import (
     get_indexed_document_catalog,
     similarity_search,
@@ -71,70 +72,6 @@ def retrieve_document(
     }
 
 
-# Guides the retriever agent on how to interact with the available tools
-# (document retrieval and web search).
-RETRIEVER_TOOL_SCHEMAS = [
-    {
-        "type": "function",
-        "name": "retrieve_document",
-        "description": (
-            """Search the indexed PDF corpus and return the most relevant chunks with
-            document names, titles, page numbers, exact citation strings, and
-            scores. Preserve the returned document names, titles, page numbers, and
-            citation strings because they are needed downstream for accurate PDF
-            citations in the final answer. Prefer this when the query is plausibly
-            covered by the uploaded PDFs, is closely related to the indexed document
-            titles or topics, when the user explicitly asks about the uploaded PDFs,
-            or when document-grounded evidence is needed."""
-        ),
-        "strict": True,
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": (
-                        "Rewrite the user's request into a self-contained search query "
-                        "for the indexed PDFs. Include omitted subject details from "
-                        "follow-up context when needed."
-                    ),
-                },
-            },
-            "required": ["query"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "name": "web_search",
-        "description": (
-            """Search the web for recent, changing, external, or clearly non-PDF
-            information and return concise results with exact source titles, exact
-            URLs, and source metadata. Preserve the returned titles and URLs because
-            they are needed downstream for accurate web citations in the final
-            answer. Prefer this when the query does not match the indexed document
-            titles or topics, when external or current evidence is needed, or after
-            document retrieval is empty or insufficient."""
-        ),
-        "strict": True,
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": (
-                        "Rewrite the user's request into a self-contained web search "
-                        "query. Include omitted subject details from follow-up context "
-                        "when needed."
-                    ),
-                },
-            },
-            "required": ["query"],
-            "additionalProperties": False,
-        },
-    },
-]
-
 # Instructions guiding the LLM's behavior in retriever agent
 RETRIEVER_INSTRUCTIONS = """
 You are the retriever worker for a research assistant.
@@ -153,7 +90,6 @@ Rules:
 """
 
 
-@observe(name="retrieve-evidence", as_type="agent", capture_input=False)
 def retriever_agent(
     user_query: str,
     *,
@@ -161,11 +97,6 @@ def retriever_agent(
     last_user_query: str = "",
     verbose: bool = False,
 ) -> ResearchEvidencePack:
-    get_client().update_current_span(
-        input={"query": user_query, "last_user_query": last_user_query},
-        metadata={"collection_name": collection_name},
-    )
-
     # Expose indexed document titles so the model can judge whether the PDFs
     # are relevant before choosing a retrieval tool.
     document_catalog = get_indexed_document_catalog(collection_name)
@@ -177,44 +108,58 @@ def retriever_agent(
         or "- None"
     )
 
-    # The tool handlers keep the last result that contains evidence.
+    # The tools keep the last result that contains evidence.
     document_evidence: dict[str, Any] | None = None
     web_evidence: dict[str, Any] | None = None
 
-    def handle_retrieve_document(args: dict[str, Any]) -> str:
+    @tool("retrieve_document", parse_docstring=True)
+    def retrieve_document_tool(query: str) -> str:
+        """Search the indexed PDF corpus and return the most relevant chunks with document names, titles, page numbers, exact citation strings, and scores.
+
+        Preserve the returned document names, titles, page numbers, and citation strings because they are needed downstream for accurate PDF citations in the final answer.
+        Prefer this when the query is plausibly covered by the uploaded PDFs, is closely related to the indexed document titles or topics, when the user explicitly asks about the uploaded PDFs, or when document-grounded evidence is needed.
+
+        Args:
+            query: Rewrite the user's request into a self-contained search query for the indexed PDFs. Include omitted subject details from follow-up context when needed.
+        """
         nonlocal document_evidence
         if verbose:
             print("[Retriever Agent] Retrieving document evidence...")
-        result = retrieve_document(args["query"].strip(), collection_name)
+        result = retrieve_document(query.strip(), collection_name)
         if result["chunks"]:
             document_evidence = result
         return json.dumps(result)
 
-    def handle_web_search(args: dict[str, Any]) -> str:
+    @tool("web_search", parse_docstring=True)
+    def web_search_tool(query: str) -> str:
+        """Search the web for recent, changing, external, or clearly non-PDF information and return concise results with exact source titles, exact URLs, and source metadata.
+
+        Preserve the returned titles and URLs because they are needed downstream for accurate web citations in the final answer.
+        Prefer this when the query does not match the indexed document titles or topics, when external or current evidence is needed, or after document retrieval is empty or insufficient.
+
+        Args:
+            query: Rewrite the user's request into a self-contained web search query. Include omitted subject details from follow-up context when needed.
+        """
         nonlocal web_evidence
         if verbose:
             print("[Retriever Agent] Searching the web...")
-        result = web_search(args["query"].strip())
+        result = web_search(query.strip())
         if result["results"]:
             web_evidence = result
         return json.dumps(result)
 
-    # Allow a few tool-call rounds before finalizing the retrieval summary.
+    # The retriever sends 4 model requests or fewer.
     # The final text of the model is the retrieval summary for this turn.
-    summary = run_tool_loop(
-        name="plan-retrieval",
-        instructions=RETRIEVER_INSTRUCTIONS,
-        input_data=(
+    summary = run_agent(
+        name="retriever-agent",
+        system_prompt=RETRIEVER_INSTRUCTIONS,
+        input_text=(
             f"Current user query: {user_query.strip()}\n"
             f"Last user query: {last_user_query.strip() or 'None'}\n"
             f"Indexed document titles and topic hints:\n{indexed_documents_text}"
         ),
-        tools=RETRIEVER_TOOL_SCHEMAS,
-        handlers={
-            "retrieve_document": handle_retrieve_document,
-            "web_search": handle_web_search,
-        },
-        max_rounds=4,
+        tools=[retrieve_document_tool, web_search_tool],
+        max_model_calls=4,
     )
 
     # Return the route used, a short summary and any collected evidence.

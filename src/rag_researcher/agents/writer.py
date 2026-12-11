@@ -1,6 +1,4 @@
-from langfuse import get_client, observe
-
-from rag_researcher.llm import run_model
+from rag_researcher.llm import run_agent
 
 """
 Writer Agent 
@@ -11,11 +9,7 @@ Main role is to draft a clear, grounded response from the evidence it receives.
 """
 
 
-@observe(name="write-report", as_type="agent", capture_input=False)
 def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> str:
-    get_client().update_current_span(
-        input={"user_query": user_query, "evidence": evidence_text}
-    )
     if verbose:
         print("[Writer Agent] Writing report...")
 
@@ -39,10 +33,9 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
     # Pass the user query together with the retrieval context for drafting.
     input_text = f"User query: {user_query}\n\nEvidence:\n{evidence_text}"
 
-    response = run_model(
-        name="draft-report",
-        instructions=instructions,
-        input_data=input_text,
-        tools=None,
+    return (
+        run_agent(
+            name="writer-agent", system_prompt=instructions, input_text=input_text
+        )
+        or ""
     )
-    return response.output_text

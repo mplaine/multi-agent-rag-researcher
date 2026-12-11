@@ -85,7 +85,6 @@ def qdrant(monkeypatch):
     monkeypatch.setattr(vector_store, "get_qdrant_client", lambda: client)
     embeddings = SimpleNamespace(
         embed_documents=lambda texts: [[1.0] * EMBEDDING_VECTOR_SIZE for _ in texts],
-        embed_query=lambda text: [1.0, 0.0],
     )
     monkeypatch.setattr(vector_store, "get_embedding_model", lambda: embeddings)
     yield client
@@ -147,7 +146,8 @@ def test_ingest_rejects_a_folder_without_pdfs(qdrant, tmp_path):
         vector_store.ingest_documents(tmp_path)
 
 
-def test_similarity_search_limits_results_per_document(qdrant):
+def test_similarity_search_limits_results_per_document(qdrant, monkeypatch):
+    monkeypatch.setattr(vector_store, "embed_texts", lambda texts: [[1.0, 0.0]])
     qdrant.create_collection(
         "test",
         vectors_config=models.VectorParams(size=2, distance=models.Distance.COSINE),

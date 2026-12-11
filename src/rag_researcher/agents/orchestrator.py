@@ -1,16 +1,14 @@
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from functools import partial
-from typing import Any
 
+from langchain_core.tools import BaseTool, tool
 from langfuse import get_client, observe, propagate_attributes
 
 from rag_researcher.agents.retriever import retriever_agent
 from rag_researcher.agents.verifier import verifier_agent
 from rag_researcher.agents.writer import writer_agent
 from rag_researcher.evidence import ResearchEvidencePack
-from rag_researcher.llm import run_tool_loop
+from rag_researcher.llm import run_agent
 from rag_researcher.memory import (
     get_session_context,
     save_evidence,
@@ -40,100 +38,6 @@ Depending on the query the orchestrator can reuse stored evidence from memory if
 relevant information is already available, or retrieve evidence first and then
 proceed to writing and verification.
 """
-
-# Tool schema used by the orchestrator to coordinate worker agents.
-ORCHESTRATOR_TOOL_SCHEMAS = [
-    {
-        "type": "function",
-        "name": "reuse_cached_evidence",
-        "description": (
-            """Activate the cached evidence from the previous turn when it is still
-            clearly and directly relevant to the current query. Prefer this for
-            follow-up questions that rely on the same evidence. Do not use it when
-            the user asks for a different detail, angle, missing information, or a
-            new topic."""
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "reason": {
-                    "type": "string",
-                    "description": "Short explanation of why the cached evidence is still directly relevant.",
-                }
-            },
-            "required": ["reason"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "name": "call_retriever_agent",
-        "description": (
-            """Gather evidence for the current query. Use this for evidence-request
-            turns when cached evidence is missing, not clearly relevant, or the
-            user asks for a different detail, angle, or missing information. This
-            worker decides whether to use uploaded documents, web search, or both."""
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "Self-contained evidence request for the retriever. Rewrite follow-up questions to include omitted subject details when needed.",
-                }
-            },
-            "required": ["query"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "name": "call_writer_agent",
-        "description": (
-            """Write the report using the active retrieved evidence. Use only after
-            evidence has been activated for the current turn."""
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "user_query": {
-                    "type": "string",
-                    "description": "The current user request to answer.",
-                },
-                "evidence_text": {
-                    "type": "string",
-                    "description": "The active formatted evidence to ground the draft.",
-                },
-            },
-            "required": ["user_query", "evidence_text"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "type": "function",
-        "name": "call_verifier_agent",
-        "description": (
-            """Verify whether the report draft is grounded in the active evidence and
-            return the final report. Use only after a writer draft exists and
-            evidence is active for the current turn."""
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "written_draft": {
-                    "type": "string",
-                    "description": "The writer agent's draft to verify.",
-                },
-                "evidence_text": {
-                    "type": "string",
-                    "description": "The active formatted evidence used to check the draft.",
-                },
-            },
-            "required": ["written_draft", "evidence_text"],
-            "additionalProperties": False,
-        },
-    },
-]
 
 # Instructions guiding the LLM's behavior in Orchestrator
 ORCHESTRATOR_INSTRUCTIONS = """
@@ -221,107 +125,121 @@ EVIDENCE_ALREADY_ACTIVE = (
 )
 
 
-@observe(name="reuse-cached-evidence", as_type="tool", capture_input=False)
-def reuse_cached_evidence(
-    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
-) -> str:
-    get_client().update_current_span(input=args)
-    if state.evidence:
-        return EVIDENCE_ALREADY_ACTIVE
-    if state.cached_evidence is None:
-        return "No cached evidence is available to reuse."
-    if verbose:
-        print("[ORCHESTRATOR] Reusing cached evidence.")
-    state.evidence = state.cached_evidence
-    return f"Reused cached evidence: {args['reason']}"
+def build_orchestrator_tools(
+    state: OrchestratorState, *, verbose: bool
+) -> list[BaseTool]:
+    """Return the orchestrator tools for one turn. The tools read and change the state."""
+
+    # The model reads the updated state after each tool output.
+    def with_state(output: str) -> str:
+        return f"{output}\n\nUpdated state:\n{build_orchestrator_prompt_context(state)}"
+
+    @tool(parse_docstring=True)
+    def reuse_cached_evidence(reason: str) -> str:
+        """Activate the cached evidence from the previous turn when it is still clearly and directly relevant to the current query.
+
+        Prefer this for follow-up questions that rely on the same evidence. Do not use it when the user asks for a different detail, angle, missing information, or a new topic.
+
+        Args:
+            reason: Short explanation of why the cached evidence is still directly relevant.
+        """
+        if state.evidence:
+            return with_state(EVIDENCE_ALREADY_ACTIVE)
+        if state.cached_evidence is None:
+            return with_state("No cached evidence is available to reuse.")
+        if verbose:
+            print("[ORCHESTRATOR] Reusing cached evidence.")
+        state.evidence = state.cached_evidence
+        return with_state(f"Reused cached evidence: {reason}")
+
+    @tool(parse_docstring=True)
+    def call_retriever_agent(query: str) -> str:
+        """Gather evidence for the current query.
+
+        Use this for evidence-request turns when cached evidence is missing, not clearly relevant, or the user asks for a different detail, angle, or missing information. This worker decides whether to use uploaded documents, web search, or both.
+
+        Args:
+            query: Self-contained evidence request for the retriever. Rewrite follow-up questions to include omitted subject details when needed.
+        """
+        if state.evidence:
+            return with_state(EVIDENCE_ALREADY_ACTIVE)
+        if state.retrieval_attempted:
+            return with_state("Retrieval has already been attempted for this turn.")
+        state.retrieval_attempted = True
+        if verbose:
+            print("[ORCHESTRATOR] Initializing Retriever Agent...")
+        evidence_pack = retriever_agent(
+            query.strip() or state.user_query,
+            collection_name=state.collection_name,
+            last_user_query=state.last_user_query,
+            verbose=verbose,
+        )
+        if not evidence_pack.has_evidence:
+            return with_state(
+                evidence_pack.summary or "Retriever could not gather enough evidence."
+            )
+        state.evidence = evidence_pack
+        state.cached_query = state.user_query
+        state.cached_evidence = evidence_pack
+        save_evidence(state.session_id, state.user_query, evidence_pack)
+        return with_state(evidence_pack.model_dump_json())
+
+    # The writer and the verifier take their inputs from the state.
+    @tool
+    def call_writer_agent() -> str:
+        """Write the report using the active retrieved evidence. Use only after evidence has been activated for the current turn."""
+        if state.evidence is None:
+            return with_state(
+                "Cannot write yet because no retrieval evidence has been activated."
+            )
+        if verbose:
+            print("[ORCHESTRATOR] Initializing Writer Agent...")
+        state.written_draft = writer_agent(
+            user_query=state.user_query,
+            evidence_text=state.evidence.formatted(),
+            verbose=verbose,
+        )
+        return with_state(state.written_draft)
+
+    @tool
+    def call_verifier_agent() -> str:
+        """Verify whether the report draft is grounded in the active evidence and return the final report. Use only after a writer draft exists and evidence is active for the current turn."""
+        if not state.written_draft:
+            return with_state("Cannot verify yet because no report draft exists.")
+        if state.evidence is None:
+            return with_state(
+                "Cannot verify yet because no retrieval evidence is active."
+            )
+        if verbose:
+            print("[ORCHESTRATOR] Initializing Verifier Agent...")
+        state.verification = verifier_agent(
+            user_query=state.user_query,
+            written_draft=state.written_draft,
+            evidence_text=state.evidence.formatted(),
+            verbose=verbose,
+        )
+        return with_state(state.verification)
+
+    return [
+        reuse_cached_evidence,
+        call_retriever_agent,
+        call_writer_agent,
+        call_verifier_agent,
+    ]
 
 
-def call_retriever_agent(
-    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
-) -> str:
-    if state.evidence:
-        return EVIDENCE_ALREADY_ACTIVE
-    if state.retrieval_attempted:
-        return "Retrieval has already been attempted for this turn."
-    state.retrieval_attempted = True
-    if verbose:
-        print("[ORCHESTRATOR] Initializing Retriever Agent...")
-    evidence_pack = retriever_agent(
-        args["query"].strip() or state.user_query,
-        collection_name=state.collection_name,
-        last_user_query=state.last_user_query,
-        verbose=verbose,
-    )
-    if not evidence_pack.has_evidence:
-        return evidence_pack.summary or "Retriever could not gather enough evidence."
-    state.evidence = evidence_pack
-    state.cached_query = state.user_query
-    state.cached_evidence = evidence_pack
-    save_evidence(state.session_id, state.user_query, evidence_pack)
-    return evidence_pack.model_dump_json()
-
-
-# The writer and verifier tools take their inputs from the state, not from the tool arguments.
-def call_writer_agent(
-    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
-) -> str:
-    if state.evidence is None:
-        return "Cannot write yet because no retrieval evidence has been activated."
-    if verbose:
-        print("[ORCHESTRATOR] Initializing Writer Agent...")
-    state.written_draft = writer_agent(
-        user_query=state.user_query,
-        evidence_text=state.evidence.formatted(),
-        verbose=verbose,
-    )
-    return state.written_draft
-
-
-def call_verifier_agent(
-    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
-) -> str:
-    if not state.written_draft:
-        return "Cannot verify yet because no report draft exists."
-    if state.evidence is None:
-        return "Cannot verify yet because no retrieval evidence is active."
-    if verbose:
-        print("[ORCHESTRATOR] Initializing Verifier Agent...")
-    state.verification = verifier_agent(
-        user_query=state.user_query,
-        written_draft=state.written_draft,
-        evidence_text=state.evidence.formatted(),
-        verbose=verbose,
-    )
-    return state.verification
-
-
-ORCHESTRATOR_TOOL_HANDLERS: dict[str, Callable[..., str]] = {
-    "reuse_cached_evidence": reuse_cached_evidence,
-    "call_retriever_agent": call_retriever_agent,
-    "call_writer_agent": call_writer_agent,
-    "call_verifier_agent": call_verifier_agent,
-}
-
-
-# Run the tool rounds and return the final answer.
+# Run the orchestrator agent and return the final answer.
 def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
-    # Allow up to 4 orchestration rounds before stopping.
-    reply = run_tool_loop(
-        name="plan-next-step",
-        instructions=ORCHESTRATOR_INSTRUCTIONS,
-        input_data=(
+    # The orchestrator sends 4 model requests or fewer.
+    reply = run_agent(
+        name="orchestrator-agent",
+        system_prompt=ORCHESTRATOR_INSTRUCTIONS,
+        input_text=(
             f"User query: {state.user_query}\n\n"
             f"Current state:\n{build_orchestrator_prompt_context(state)}"
         ),
-        tools=ORCHESTRATOR_TOOL_SCHEMAS,
-        handlers={
-            name: partial(handler, state, verbose=verbose)
-            for name, handler in ORCHESTRATOR_TOOL_HANDLERS.items()
-        },
-        max_rounds=4,
-        status_message=lambda: (
-            f"Updated state:\n{build_orchestrator_prompt_context(state)}"
-        ),
+        tools=build_orchestrator_tools(state, verbose=verbose),
+        max_model_calls=4,
     )
 
     # If the model stops calling tools, its direct reply is the answer.
