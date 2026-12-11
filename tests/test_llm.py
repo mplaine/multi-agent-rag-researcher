@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 import pytest
@@ -95,12 +96,38 @@ def test_tool_output_goes_back_to_the_model(use_model):
     assert second_request[-1].content == "search output"
 
 
-def test_agent_with_tools_calls_one_tool_at_a_time(use_model):
+def test_openai_model_asks_for_one_tool_call_at_a_time(use_model):
     model = use_model(AIMessage("answer"))
 
     run(tools=[search])
 
     assert model.bind_kwargs["parallel_tool_calls"] is False
+
+
+def test_other_providers_run_parallel_tool_calls_one_after_another(
+    use_model, monkeypatch
+):
+    monkeypatch.setattr(llm, "LLM_MODEL", "ollama:llama3.1")
+    calls = [{"name": "slow", "args": {"label": x}, "id": x} for x in ("a", "b")]
+    model = use_model(AIMessage(content="", tool_calls=calls), AIMessage("answer"))
+    events: list[str] = []
+
+    @tool
+    def slow(label: str) -> str:
+        """Record when the call starts and ends.
+
+        Args:
+            label: The name of the call.
+        """
+        events.append(f"start {label}")
+        time.sleep(0.05)
+        events.append(f"end {label}")
+        return label
+
+    assert run(tools=[slow]) == "answer"
+    # Ollama rejects the parallel_tool_calls setting, so the agent does not send it.
+    assert "parallel_tool_calls" not in model.bind_kwargs
+    assert events == ["start a", "end a", "start b", "end b"]
 
 
 def test_run_returns_none_when_the_model_keeps_calling_tools(use_model):

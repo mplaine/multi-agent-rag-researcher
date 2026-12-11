@@ -33,7 +33,8 @@ def get_chat_model() -> BaseChatModel:
     return init_chat_model(LLM_MODEL)
 
 
-# The orchestrator tools change one shared state, so the model calls one tool at a time.
+# OpenAI models ask for one tool call in each request. Other providers, such as Ollama,
+# can reject the parallel_tool_calls setting, so they do not get it.
 @wrap_model_call
 def one_tool_call_at_a_time(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
@@ -62,7 +63,7 @@ def run_agent(
     If the model still calls tools in the last request, the tools run and the function returns None.
     """
     middleware: list[AgentMiddleware[Any, Any, Any]] = []
-    if tools:
+    if tools and LLM_MODEL.startswith("openai:"):
         middleware.append(one_tool_call_at_a_time)
     if max_model_calls:
         middleware.append(
@@ -76,9 +77,12 @@ def run_agent(
         name=name,
     )
     # Langfuse records the agent steps, the model calls and the tool calls in the current trace.
-    # An agent that runs in a tool of another agent gets the Langfuse handler from that agent.
+    # The orchestrator tools change one shared state, so the tool calls run one after another.
+    # An agent that runs in a tool of another agent gets these settings from that agent.
     config: RunnableConfig = (
-        {} if var_child_runnable_config.get() else {"callbacks": [CallbackHandler()]}
+        {}
+        if var_child_runnable_config.get()
+        else {"callbacks": [CallbackHandler()], "max_concurrency": 1}
     )
     try:
         result = agent.invoke(
