@@ -1,6 +1,6 @@
 import atexit
 import contextlib
-import json
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,7 +14,6 @@ from qdrant_client import QdrantClient, models
 from rag_researcher.config import (
     EMBEDDING_MODEL,
     EMBEDDING_VECTOR_SIZE,
-    INDEXED_DOCUMENTS_PATH,
     QDRANT_STORAGE_PATH,
 )
 
@@ -26,6 +25,9 @@ Handles document ingestion and similarity search for the retriever agent.
 PDF documents are loaded, titles are extracted, pages are chunked, embeddings are
 created, and the chunk vectors are stored in Qdrant. The same module also exposes
 similarity search and the indexed document catalog used by the retriever.
+
+Each set of PDFs has its own collection. The collection name is a hash of the PDFs
+and the index settings, so the app embeds a set of PDFs only once.
 """
 
 
@@ -52,6 +54,11 @@ def close_qdrant_client() -> None:
 
 atexit.register(close_qdrant_client)
 
+CHUNK_SIZE = 1000
+CHUNK_OVERLAP = 150
+OVERSAMPLE_FACTOR = 8
+MIN_FETCH_LIMIT = 20
+
 
 # extract document title from metadata, first page, or file name
 def extract_document_title(pdf_path: Path, pages: list[Any]) -> str:
@@ -72,12 +79,9 @@ def extract_document_title(pdf_path: Path, pages: list[Any]) -> str:
     return file_name_title
 
 
-# build loaded pages and saved title catalog for pdfs
-def build_document_catalog(
-    pdf_paths: list[Path],
-) -> tuple[list[Any], list[dict[str, str]]]:
+# load the pdf pages and add the document name and title to each page
+def load_documents(pdf_paths: list[Path]) -> list[Any]:
     docs = []
-    catalog = []
     for pdf_path in sorted(pdf_paths):
         pages = PyPDFLoader(str(pdf_path)).load()
         document_title = extract_document_title(pdf_path, pages)
@@ -85,15 +89,14 @@ def build_document_catalog(
             page.metadata["document_name"] = pdf_path.name
             page.metadata["document_title"] = document_title
         docs.extend(pages)
-        catalog.append({"file_name": pdf_path.name, "title": document_title})
-    return docs, catalog
+    return docs
 
 
 # split loaded documents into chunks with citations
 def chunk_documents(docs: list[Any]) -> list[Any]:
     splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
-        chunk_size=1000,
-        chunk_overlap=150,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
     )
     chunks = splitter.split_documents(docs)
     for index, chunk in enumerate(chunks):
@@ -109,42 +112,17 @@ def chunk_documents(docs: list[Any]) -> list[Any]:
     return chunks
 
 
-# save indexed document titles for retrieval routing
-def save_indexed_document_catalog(catalog: list[dict[str, str]]) -> None:
-    INDEXED_DOCUMENTS_PATH.write_text(
-        json.dumps(
-            {
-                "version": 2,
-                "documents": catalog,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
-
-# get indexed document catalog from saved file or qdrant
-def get_indexed_document_catalog() -> list[dict[str, str]]:
-    if INDEXED_DOCUMENTS_PATH.exists():
-        try:
-            payload = json.loads(INDEXED_DOCUMENTS_PATH.read_text(encoding="utf-8"))
-            documents = (
-                payload.get("documents", []) if payload.get("version") == 2 else []
-            )
-            if documents:
-                return documents
-        except (OSError, json.JSONDecodeError):
-            pass
-
+# get the file names and titles of the documents in a collection
+def get_indexed_document_catalog(collection_name: str) -> list[dict[str, str]]:
     client = get_qdrant_client()
-    if not client.collection_exists(COLLECTION_NAME):
+    if not client.collection_exists(collection_name):
         return []
 
     document_catalog: dict[str, str] = {}
     offset = None
     while True:
         points, offset = client.scroll(
-            collection_name=COLLECTION_NAME,
+            collection_name=collection_name,
             limit=256,
             offset=offset,
             with_payload=["document_name", "document_title"],
@@ -166,11 +144,6 @@ def get_indexed_document_catalog() -> list[dict[str, str]]:
         {"file_name": document_name, "title": title}
         for document_name, title in sorted(document_catalog.items())
     ]
-
-
-COLLECTION_NAME = "document_reports"
-OVERSAMPLE_FACTOR = 8
-MIN_FETCH_LIMIT = 20
 
 
 # Create the embedding model on first use. It reads OPENAI_API_KEY from the environment.
@@ -201,22 +174,19 @@ def create_document_embeddings(chunks: list[Any]) -> list[models.PointStruct]:
     ]
 
 
-# reset qdrant collection before new ingestion
-def reset_collection(client: QdrantClient) -> None:
-    if client.collection_exists(COLLECTION_NAME):
-        client.delete_collection(COLLECTION_NAME)
-
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=models.VectorParams(
-            size=EMBEDDING_VECTOR_SIZE,
-            distance=models.Distance.COSINE,
-        ),
-    )
+# Return a collection name that changes when the PDFs or the index settings change.
+def corpus_collection_name(pdf_paths: list[Path]) -> str:
+    digest = hashlib.sha256(f"{EMBEDDING_MODEL}:{CHUNK_SIZE}:{CHUNK_OVERLAP}".encode())
+    for pdf_path in sorted(pdf_paths, key=lambda path: path.name):
+        digest.update(f"{pdf_path.name}\0".encode())
+        digest.update(hashlib.sha256(pdf_path.read_bytes()).digest())
+    return f"docs_{digest.hexdigest()[:16]}"
 
 
-# ingest pdf documents into qdrant and save document catalog
-def ingest_documents(pdf_dir: Path) -> dict:
+# Ingest the pdfs of a folder into their own collection.
+# ponytail: Old collections stay in data/qdrant_storage, because no code deletes them.
+# Delete that folder to free the disk space. Add a clean-up step if uploads become frequent.
+def ingest_documents(pdf_dir: Path) -> dict[str, Any]:
     if not pdf_dir.exists():
         raise FileNotFoundError(f"PDF directory not found: {pdf_dir}")
 
@@ -224,41 +194,59 @@ def ingest_documents(pdf_dir: Path) -> dict:
     if not pdf_paths:
         raise ValueError(f"No PDFs found in {pdf_dir}")
 
-    documents, catalog = build_document_catalog(pdf_paths)
+    collection_name = corpus_collection_name(pdf_paths)
+    info: dict[str, Any] = {
+        "num_pdfs": len(pdf_paths),
+        "collection_name": collection_name,
+    }
+    client = get_qdrant_client()
+
+    # The name depends on the PDF contents, so a collection with points is up to date.
+    if client.collection_exists(collection_name):
+        num_chunks = client.count(collection_name).count
+        if num_chunks:
+            return {**info, "num_chunks": num_chunks, "reused": True}
+        client.delete_collection(collection_name)
+
+    documents = load_documents(pdf_paths)
     if not documents:
         raise ValueError(f"Unable to load PDFs from {pdf_dir}")
 
     document_chunks = chunk_documents(documents)
-    client = get_qdrant_client()
-    reset_collection(client)
-
     document_embeddings = create_document_embeddings(document_chunks)
-    for index in range(0, len(document_embeddings), 128):
-        batch = document_embeddings[index : index + 128]
-        client.upsert(
-            collection_name=COLLECTION_NAME,
-            points=batch,
-            wait=True,
-        )
 
-    save_indexed_document_catalog(catalog)
+    client.create_collection(
+        collection_name=collection_name,
+        vectors_config=models.VectorParams(
+            size=EMBEDDING_VECTOR_SIZE,
+            distance=models.Distance.COSINE,
+        ),
+    )
+    try:
+        for index in range(0, len(document_embeddings), 128):
+            client.upsert(
+                collection_name=collection_name,
+                points=document_embeddings[index : index + 128],
+                wait=True,
+            )
+    except BaseException:
+        # Delete the incomplete collection, so that the next run builds it again.
+        client.delete_collection(collection_name)
+        raise
 
-    return {
-        "num_pdfs": len(pdf_paths),
-        "num_chunks": len(document_chunks),
-        "collection_name": COLLECTION_NAME,
-    }
+    return {**info, "num_chunks": len(document_chunks), "reused": False}
 
 
 # run similarity search and return grouped chunk results
 def similarity_search(
     query: str,
+    collection_name: str,
     per_doc_topk: int = 3,
     max_results: int | None = None,
     score_threshold: float | None = None,
 ) -> list[dict[str, Any]]:
     client = get_qdrant_client()
-    if not client.collection_exists(COLLECTION_NAME):
+    if not client.collection_exists(collection_name):
         return []
 
     query_vector = get_embedding_model().embed_query(query)
@@ -266,7 +254,7 @@ def similarity_search(
         max_results or 0, per_doc_topk * OVERSAMPLE_FACTOR, MIN_FETCH_LIMIT
     )
     points = client.query_points(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         query=query_vector,
         limit=fetch_limit,
         with_payload=True,

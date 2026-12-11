@@ -224,4 +224,5 @@ uv run pyright
 
 -   The app keeps session memory in `data/memory.db`.
 -   The app keeps the local Qdrant data in `data/qdrant_storage/`.
+-   Each set of PDFs has its own Qdrant collection. If the PDFs do not change, the app does not embed them again.
 -   The system is designed for research and factual question answering, not for unrelated general-purpose tasks.

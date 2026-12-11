@@ -21,12 +21,14 @@ def build_app_state(
     ready: bool = False,
     source: str = "",
     source_key: str = "docs",
+    collection_name: str = "",
 ) -> dict:
     return {
         "session_id": str(uuid4()),
         "ready": ready,
         "source": source,
         "source_key": source_key,
+        "collection_name": collection_name,
     }
 
 
@@ -119,7 +121,12 @@ def ingest_source_documents(file_paths: list[str] | None) -> tuple[str, dict]:
             source_key = "docs"
 
         info = ingest_documents(pdf_dir)
-        next_state = build_app_state(ready=True, source=source, source_key=source_key)
+        next_state = build_app_state(
+            ready=True,
+            source=source,
+            source_key=source_key,
+            collection_name=info["collection_name"],
+        )
         status = f"{status_text(next_state)} · {info['num_pdfs']} PDF(s)"
         return status, next_state
     finally:
@@ -149,6 +156,7 @@ def clear_chat(state: dict) -> tuple[list, dict, str]:
         ready=state.get("ready", False),
         source=state.get("source", ""),
         source_key=state.get("source_key", "docs"),
+        collection_name=state.get("collection_name", ""),
     )
     return [], next_state, status_text(next_state)
 
@@ -218,6 +226,7 @@ def chat(
                 with redirect_stdout(LiveLogWriter(log_queue)):
                     result_box["result"] = orchestrator_agent(
                         message,
+                        collection_name=state["collection_name"],
                         session_id=state["session_id"],
                         verbose=True,
                     )

@@ -26,12 +26,14 @@ to gather broader context.
 # Retrieve relevant document evidence for a query.
 def retrieve_document(
     query: str,
+    collection_name: str,
     per_doc_topk: int = 4,
     score_threshold: float | None = 0.2,
 ) -> dict[str, Any]:
     try:
         results = similarity_search(
             query=query,
+            collection_name=collection_name,
             per_doc_topk=per_doc_topk,
             score_threshold=score_threshold,
         )
@@ -148,13 +150,14 @@ Rules:
 def retriever_agent(
     user_query: str,
     *,
+    collection_name: str,
     last_user_query: str = "",
     verbose: bool = False,
 ) -> ResearchEvidencePack:
 
     # Expose indexed document titles so the model can judge whether the PDFs
     # are relevant before choosing a retrieval tool.
-    document_catalog = get_indexed_document_catalog()
+    document_catalog = get_indexed_document_catalog(collection_name)
     indexed_documents_text = (
         "\n".join(
             f"- {item['title']} (file: {item['file_name']})"
@@ -171,7 +174,7 @@ def retriever_agent(
         nonlocal document_evidence
         if verbose:
             print("[Retriever Agent] Retrieving document evidence...")
-        result = retrieve_document(args["query"].strip())
+        result = retrieve_document(args["query"].strip(), collection_name)
         if result["chunks"]:
             document_evidence = result
         return json.dumps(result)

@@ -168,6 +168,7 @@ class OrchestratorState:
     """The state of one orchestrator turn."""
 
     session_id: str
+    collection_name: str
     user_query: str
     current_date: str
     last_user_query: str
@@ -243,6 +244,7 @@ def call_retriever_agent(
         print("[ORCHESTRATOR] Initializing Retriever Agent...")
     evidence_pack = retriever_agent(
         args["query"].strip() or state.user_query,
+        collection_name=state.collection_name,
         last_user_query=state.last_user_query,
         verbose=verbose,
     )
@@ -299,6 +301,8 @@ ORCHESTRATOR_TOOL_HANDLERS: dict[str, Callable[..., str]] = {
 
 def orchestrator_agent(
     user_query: str,
+    *,
+    collection_name: str,
     session_id: str = "default",
     verbose: bool = True,
 ) -> OrchestratorState:
@@ -308,6 +312,7 @@ def orchestrator_agent(
 
     state = OrchestratorState(
         session_id=session_id,
+        collection_name=collection_name,
         user_query=user_query,
         # Current date to support time-aware decisions.
         current_date=datetime.now().astimezone().date().isoformat(),

@@ -11,16 +11,23 @@ from rag_researcher.memory import init_memory
 from rag_researcher.retrieval import close_qdrant_client, ingest_documents
 
 
-def initialize_app(pdf_dir: Path) -> None:
+# Prepare the memory and the document index. Return the collection name.
+def initialize_app(pdf_dir: Path) -> str:
     init_memory()
     print("Ingesting documents...")
     info = ingest_documents(pdf_dir)
-    print(
-        f"{info['num_pdfs']} PDFs ingested to Qdrant collection {info['collection_name']}"
-    )
+    if info["reused"]:
+        print(
+            f"{info['num_pdfs']} PDFs are already in Qdrant collection {info['collection_name']}"
+        )
+    else:
+        print(
+            f"{info['num_pdfs']} PDFs ingested to Qdrant collection {info['collection_name']}"
+        )
+    return info["collection_name"]
 
 
-def chat_with_supervisor(session_id: str | None = None) -> None:
+def chat_with_supervisor(collection_name: str, session_id: str | None = None) -> None:
     if session_id is None:
         session_id = str(uuid4())
 
@@ -36,7 +43,12 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
             print("Exiting chat loop.")
             break
 
-        result = orchestrator_agent(user_query, session_id=session_id, verbose=True)
+        result = orchestrator_agent(
+            user_query,
+            collection_name=collection_name,
+            session_id=session_id,
+            verbose=True,
+        )
         print("Assistant:", result.final_answer)
         print()
 
@@ -44,8 +56,8 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
 def main() -> None:
     load_dotenv(ENV_FILE)
     try:
-        initialize_app(DOCS_DIR)
-        chat_with_supervisor()
+        collection_name = initialize_app(DOCS_DIR)
+        chat_with_supervisor(collection_name)
     finally:
         close_qdrant_client()
 

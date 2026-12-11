@@ -10,7 +10,6 @@ DOCS_DIR = PROJECT_ROOT / "docs"
 DATA_DIR = PROJECT_ROOT / "data"
 MEMORY_DB_PATH = DATA_DIR / "memory.db"
 QDRANT_STORAGE_PATH = DATA_DIR / "qdrant_storage"
-INDEXED_DOCUMENTS_PATH = DATA_DIR / "indexed_documents.json"
 
 # All agents use the same chat model and reasoning effort.
 LLM_MODEL = "gpt-6-luna"
