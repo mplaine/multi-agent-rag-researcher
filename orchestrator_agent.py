@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from typing import Any
 
+from config import LLM_MODEL, REASONING_EFFORT
 from memory import (
     build_evidence_context,
     get_session_context,
@@ -161,8 +162,6 @@ ORCHESTRATOR_INSTRUCTIONS = """
     - Activate evidence before writing, and write before verifying.
     - Return the verifier output when available.
     """
-ORCHESTRATOR_MODEL = "gpt-6-luna"
-ORCHESTRATOR_REASONING_EFFORT = "low"
 
 
 # Format the current orchestration state for the model.
@@ -227,8 +226,8 @@ def orchestrator_agent(
 
     response = run_model(
         instructions=ORCHESTRATOR_INSTRUCTIONS,
-        model=ORCHESTRATOR_MODEL,
-        reasoning_effort=ORCHESTRATOR_REASONING_EFFORT,
+        model=LLM_MODEL,
+        reasoning_effort=REASONING_EFFORT,
         input_data=(
             f"User query: {user_query}\n\n"
             f"Current state:\n{build_orchestrator_prompt_context(state)}"
@@ -345,8 +344,8 @@ def orchestrator_agent(
 
         response = run_model(
             instructions=ORCHESTRATOR_INSTRUCTIONS,
-            model=ORCHESTRATOR_MODEL,
-            reasoning_effort=ORCHESTRATOR_REASONING_EFFORT,
+            model=LLM_MODEL,
+            reasoning_effort=REASONING_EFFORT,
             input_data=[
                 *tool_outputs,
                 {

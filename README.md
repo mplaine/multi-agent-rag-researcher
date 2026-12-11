@@ -12,7 +12,7 @@ The three worker agents are:
 
 ## Key Components
 
-1. `gpt-6-luna` model used by the orchestrator and all worker agents
+1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `config.py`)
 2. Step-by-step function calling that allows the agents to interact with one another
 3. Qdrant vector database for local PDF retrieval
 4. Tavily for web search
@@ -108,6 +108,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
 ├── .python-version               # Python version for uv
+├── config.py                     # File paths and model names
 ├── orchestrator_agent.py         # Main coordinator
 ├── pyproject.toml                # Dependencies, Ruff and Pyright settings
 ├── run_orchestrator.py           # CLI entry point

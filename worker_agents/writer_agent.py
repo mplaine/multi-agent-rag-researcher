@@ -1,7 +1,6 @@
-from .model_runner import run_model
+from config import LLM_MODEL, REASONING_EFFORT
 
-WRITER_MODEL = "gpt-6-luna"
-WRITER_REASONING_EFFORT = "low"
+from .model_runner import run_model
 
 """
 Writer Agent 
@@ -39,8 +38,8 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
     response = run_model(
         instructions=instructions,
         input_data=input_text,
-        model=WRITER_MODEL,
-        reasoning_effort=WRITER_REASONING_EFFORT,
+        model=LLM_MODEL,
+        reasoning_effort=REASONING_EFFORT,
         tools=None,
     )
     return response.output_text

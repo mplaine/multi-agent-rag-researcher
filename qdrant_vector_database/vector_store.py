@@ -11,6 +11,13 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from qdrant_client import QdrantClient, models
 
+from config import (
+    EMBEDDING_MODEL,
+    EMBEDDING_VECTOR_SIZE,
+    INDEXED_DOCUMENTS_PATH,
+    QDRANT_STORAGE_PATH,
+)
+
 """
 Qdrant Vector Database
 =====================================================================================
@@ -20,10 +27,6 @@ PDF documents are loaded, titles are extracted, pages are chunked, embeddings ar
 created, and the chunk vectors are stored in Qdrant. The same module also exposes
 similarity search and the indexed document catalog used by the retriever.
 """
-
-UTILS_DIR = Path(__file__).resolve().parents[1] / "utils"
-QDRANT_STORAGE_PATH = UTILS_DIR / "qdrant_storage"
-INDEXED_DOCUMENTS_PATH = UTILS_DIR / "indexed_documents.json"
 
 
 # get shared qdrant client for local vector storage
@@ -169,21 +172,17 @@ COLLECTION_NAME = "document_reports"
 OVERSAMPLE_FACTOR = 8
 MIN_FETCH_LIMIT = 20
 
-EMBEDDING_MODELS = {
-    "small": {"name": "text-embedding-3-small", "size": 1536},
-    "large": {"name": "text-embedding-3-large", "size": 3072},
-}
-EMBEDDING_MODEL_KEY = "small"
-EMBEDDING_MODEL_NAME = EMBEDDING_MODELS[EMBEDDING_MODEL_KEY]["name"]
-EMBEDDING_VECTOR_SIZE = EMBEDDING_MODELS[EMBEDDING_MODEL_KEY]["size"]
 
-embedding_model = OpenAIEmbeddings(model=EMBEDDING_MODEL_NAME)
+# Create the embedding model on first use. It reads OPENAI_API_KEY from the environment.
+@lru_cache(maxsize=1)
+def get_embedding_model() -> OpenAIEmbeddings:
+    return OpenAIEmbeddings(model=EMBEDDING_MODEL)
 
 
 # create vector embeddings and qdrant payloads for chunks
 def create_document_embeddings(chunks: list[Any]) -> list[models.PointStruct]:
     texts = [chunk.page_content for chunk in chunks]
-    vectors = embedding_model.embed_documents(texts)
+    vectors = get_embedding_model().embed_documents(texts)
     return [
         models.PointStruct(
             id=str(uuid4()),
@@ -262,7 +261,7 @@ def similarity_search(
     if not client.collection_exists(COLLECTION_NAME):
         return []
 
-    query_vector = embedding_model.embed_query(query)
+    query_vector = get_embedding_model().embed_query(query)
     fetch_limit = max(
         max_results or 0, per_doc_topk * OVERSAMPLE_FACTOR, MIN_FETCH_LIMIT
     )

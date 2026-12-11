@@ -1,10 +1,11 @@
 import json
-import os
+from functools import lru_cache
 from typing import Any, Literal
 
 from pydantic import BaseModel
 from tavily import TavilyClient
 
+from config import LLM_MODEL, REASONING_EFFORT
 from memory import infer_route_used
 from qdrant_vector_database import get_indexed_document_catalog, similarity_search
 
@@ -23,7 +24,11 @@ If local document evidence is weak or missing, it can fall back to web search
 to gather broader context.
 """
 
-tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
+# Create the Tavily client on first use. TavilyClient reads TAVILY_API_KEY from the environment.
+@lru_cache(maxsize=1)
+def get_tavily_client() -> TavilyClient:
+    return TavilyClient()
 
 
 # Structured output returned by the retriever agent.
@@ -77,11 +82,8 @@ def retrieve_document(
 
 # Search the web for supporting context.
 def web_search(query: str, num_results: int = 5) -> dict[str, Any]:
-    if tavily is None:
-        return {"query": query, "results": []}
-
     try:
-        result = tavily.search(
+        result = get_tavily_client().search(
             query=query,
             search_depth="basic",
             max_results=num_results,
@@ -93,9 +95,6 @@ def web_search(query: str, num_results: int = 5) -> dict[str, Any]:
     except Exception:
         return {"query": query, "results": []}
 
-
-RETRIEVER_MODEL = "gpt-6-luna"
-RETRIEVER_REASONING_EFFORT = "low"
 
 # Guides the retriever agent on how to interact with the available tools
 # (document retrieval and web search).
@@ -212,10 +211,10 @@ def retriever_agent(
         response = run_model(
             instructions=RETRIEVER_INSTRUCTIONS,
             input_data=pending_input,
-            model=RETRIEVER_MODEL,
+            model=LLM_MODEL,
             tools=RETRIEVER_TOOL_SCHEMAS,
             previous_response_id=previous_response_id,
-            reasoning_effort=RETRIEVER_REASONING_EFFORT,
+            reasoning_effort=REASONING_EFFORT,
         )
         previous_response_id = response.id
 

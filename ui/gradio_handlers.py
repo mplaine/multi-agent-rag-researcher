@@ -16,11 +16,10 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from config import DOCS_DIR
 from memory import init_memory
 from orchestrator_agent import orchestrator_agent
 from qdrant_vector_database import ingest_documents
-
-DEFAULT_DOCS_DIR = ROOT_DIR / "docs"
 
 
 def build_app_state(
@@ -120,7 +119,7 @@ def ingest_source_documents(file_paths: list[str] | None) -> tuple[str, dict]:
             source = ", ".join(pdf_names)
             source_key = upload_signature(file_paths)
         else:
-            pdf_dir = DEFAULT_DOCS_DIR
+            pdf_dir = DOCS_DIR
             source = "docs/"
             source_key = "docs"
 

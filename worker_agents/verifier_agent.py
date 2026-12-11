@@ -1,7 +1,6 @@
-from .model_runner import run_model
+from config import LLM_MODEL, REASONING_EFFORT
 
-VERIFIER_MODEL = "gpt-6-luna"
-VERIFIER_REASONING_EFFORT = "low"
+from .model_runner import run_model
 
 """
 Verifier Agent
@@ -54,8 +53,8 @@ def verifier_agent(
     response = run_model(
         instructions=instructions,
         input_data=input_text,
-        model=VERIFIER_MODEL,
-        reasoning_effort=VERIFIER_REASONING_EFFORT,
+        model=LLM_MODEL,
+        reasoning_effort=REASONING_EFFORT,
         tools=None,
     )
     return response.output_text

@@ -42,8 +42,7 @@ select = [
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# These files must change sys.path or load .env before the project imports.
-"run_orchestrator.py" = ["E402"]
+# These files must change sys.path before the project imports.
 "ui/gradio_app.py" = ["E402"]
 "ui/gradio_handlers.py" = ["E402"]
 

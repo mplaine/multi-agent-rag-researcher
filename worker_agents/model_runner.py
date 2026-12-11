@@ -1,4 +1,3 @@
-import os
 from functools import lru_cache
 from typing import Any
 
@@ -7,7 +6,7 @@ from openai import OpenAI
 
 @lru_cache(maxsize=1)
 def get_openai_client() -> OpenAI:
-    return OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+    return OpenAI()
 
 
 """ helper function to be used by the agents to run the LLM """

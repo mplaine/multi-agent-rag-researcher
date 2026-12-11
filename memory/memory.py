@@ -1,5 +1,6 @@
 import sqlite3
-from pathlib import Path
+
+from config import MEMORY_DB_PATH
 
 from .helpers import build_evidence_context
 
@@ -12,9 +13,6 @@ The memory keeps the latest user query for a session and the latest cached evide
 retrieved for that session. This allows the orchestrator to support followup questions
 and reuse evidence when it is still relevant.
 """
-
-UTILS_DIR = Path(__file__).resolve().parents[1] / "utils"
-MEMORY_DB_PATH = UTILS_DIR / "memory.db"
 
 
 # get sqlite connection for memory operations

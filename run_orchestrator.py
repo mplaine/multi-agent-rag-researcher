@@ -5,8 +5,7 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parent / ".env")
-
+from config import DOCS_DIR, ENV_FILE
 from memory import init_memory
 from orchestrator_agent import orchestrator_agent
 from qdrant_vector_database import close_qdrant_client, ingest_documents
@@ -43,9 +42,9 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    pdf_dir = Path("docs")
+    load_dotenv(ENV_FILE)
     try:
-        initialize_app(pdf_dir)
+        initialize_app(DOCS_DIR)
         chat_with_supervisor()
     finally:
         close_qdrant_client()

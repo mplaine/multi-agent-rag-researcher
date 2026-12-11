@@ -11,8 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-load_dotenv(ROOT_DIR / ".env")
-
+from config import ENV_FILE
 from qdrant_vector_database import close_qdrant_client
 from ui.gradio_handlers import (
     INITIAL_STATE,
@@ -133,6 +132,7 @@ demo.queue(default_concurrency_limit=1)
 
 
 if __name__ == "__main__":
+    load_dotenv(ENV_FILE)
     try:
         demo.launch()
     finally:
