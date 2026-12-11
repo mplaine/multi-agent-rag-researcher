@@ -110,6 +110,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 │   ├── evidence.py               # Typed evidence that the agents pass on
 │   ├── llm.py                    # OpenAI Responses API calls
 │   └── memory.py                 # SQLite session memory
+├── tests/                        # pytest tests (no API keys necessary)
 ├── .env                          # Local API keys (not in git)
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
@@ -206,6 +207,7 @@ The project uses these tools to check code quality:
 -   [Ruff](https://docs.astral.sh/ruff/) finds lint errors and formats the code.
 -   [Pyright](https://microsoft.github.io/pyright/) checks the types.
 -   [pre-commit](https://pre-commit.com/) runs Ruff and Pyright before each commit.
+-   [pytest](https://docs.pytest.org/) runs the tests.
 
 The `pyproject.toml` file holds the settings for Ruff and Pyright. The `uv sync` command installs these tools from the `dev` dependency group.
 
@@ -242,6 +244,14 @@ uv run ruff format
 ```bash
 uv run pyright
 ```
+
+To run the tests, use this command:
+
+```bash
+uv run pytest
+```
+
+The tests use fake model replies, fake embeddings, an in-memory Qdrant and a temporary SQLite database. Thus they do not call OpenAI, Tavily or Langfuse, and they do not change the `data/` folder.
 
 ## Notes
 
