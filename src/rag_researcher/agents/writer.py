@@ -1,3 +1,5 @@
+from langfuse import observe
+
 from rag_researcher.llm import run_model
 
 """
@@ -9,6 +11,7 @@ Main role is to draft a clear, grounded response from the evidence it receives.
 """
 
 
+@observe(name="write-report", as_type="agent")
 def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> str:
     if verbose:
         print("[Writer Agent] Writing report...")
@@ -34,6 +37,7 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
     input_text = f"User query: {user_query}\n\nEvidence:\n{evidence_text}"
 
     response = run_model(
+        name="draft-report",
         instructions=instructions,
         input_data=input_text,
         tools=None,

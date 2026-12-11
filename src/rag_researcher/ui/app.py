@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import gradio as gr
-from dotenv import load_dotenv
 from gradio.themes import Soft
 
-from rag_researcher.config import ENV_FILE
+from rag_researcher.config import load_environment
 from rag_researcher.retrieval import close_qdrant_client
 from rag_researcher.ui.handlers import (
     INITIAL_STATE,
@@ -125,7 +124,7 @@ demo.queue(default_concurrency_limit=1)
 
 
 def main() -> None:
-    load_dotenv(ENV_FILE)
+    load_environment()
     try:
         demo.launch()
     finally:

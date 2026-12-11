@@ -1,6 +1,8 @@
 import json
 from typing import Any
 
+from langfuse import observe
+
 from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
 from rag_researcher.llm import run_tool_loop
 from rag_researcher.retrieval import (
@@ -24,6 +26,7 @@ to gather broader context.
 
 
 # Retrieve relevant document evidence for a query.
+@observe(name="search-documents", as_type="retriever")
 def retrieve_document(
     query: str,
     collection_name: str,
@@ -147,6 +150,7 @@ Rules:
 """
 
 
+@observe(name="retrieve-evidence", as_type="agent")
 def retriever_agent(
     user_query: str,
     *,
@@ -191,6 +195,7 @@ def retriever_agent(
     # Allow a few tool-call rounds before finalizing the retrieval summary.
     # The final text of the model is the retrieval summary for this turn.
     summary = run_tool_loop(
+        name="plan-retrieval",
         instructions=RETRIEVER_INSTRUCTIONS,
         input_data=(
             f"Current user query: {user_query.strip()}\n"

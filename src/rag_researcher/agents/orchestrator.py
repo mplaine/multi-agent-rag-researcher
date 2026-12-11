@@ -4,6 +4,8 @@ from datetime import datetime
 from functools import partial
 from typing import Any
 
+from langfuse import get_client, observe, propagate_attributes
+
 from rag_researcher.agents.retriever import retriever_agent
 from rag_researcher.agents.verifier import verifier_agent
 from rag_researcher.agents.writer import writer_agent
@@ -219,9 +221,11 @@ EVIDENCE_ALREADY_ACTIVE = (
 )
 
 
+@observe(name="reuse-cached-evidence", as_type="tool", capture_input=False)
 def reuse_cached_evidence(
     state: OrchestratorState, args: dict[str, Any], *, verbose: bool
 ) -> str:
+    get_client().update_current_span(input=args)
     if state.evidence:
         return EVIDENCE_ALREADY_ACTIVE
     if state.cached_evidence is None:
@@ -299,33 +303,14 @@ ORCHESTRATOR_TOOL_HANDLERS: dict[str, Callable[..., str]] = {
 }
 
 
-def orchestrator_agent(
-    user_query: str,
-    *,
-    collection_name: str,
-    session_id: str = "default",
-    verbose: bool = True,
-) -> OrchestratorState:
-
-    # Load session context for follow-up questions and cached evidence reuse.
-    session_context = get_session_context(session_id)
-
-    state = OrchestratorState(
-        session_id=session_id,
-        collection_name=collection_name,
-        user_query=user_query,
-        # Current date to support time-aware decisions.
-        current_date=datetime.now().astimezone().date().isoformat(),
-        last_user_query=session_context.last_user_query,
-        cached_query=session_context.cached_query,
-        cached_evidence=session_context.cached_evidence,
-    )
-
+# Run the tool rounds and return the final answer.
+def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
     # Allow up to 4 orchestration rounds before stopping.
     reply = run_tool_loop(
+        name="plan-next-step",
         instructions=ORCHESTRATOR_INSTRUCTIONS,
         input_data=(
-            f"User query: {user_query}\n\n"
+            f"User query: {state.user_query}\n\n"
             f"Current state:\n{build_orchestrator_prompt_context(state)}"
         ),
         tools=ORCHESTRATOR_TOOL_SCHEMAS,
@@ -339,20 +324,49 @@ def orchestrator_agent(
         ),
     )
 
-    # If the model stops calling tools, return its direct reply.
+    # If the model stops calling tools, its direct reply is the answer.
     if reply is not None:
-        state.final_answer = reply or "I couldn't find enough evidence to answer that."
-        save_last_user_query(session_id, user_query)
-        return state
-
-    if state.verification:
-        state.final_answer = state.verification
-        save_last_user_query(session_id, user_query)
-    else:
-        state.final_answer = (
-            "Stopped because the maximum number of orchestration steps was reached."
-        )
+        save_last_user_query(state.session_id, state.user_query)
+        return reply or "I couldn't find enough evidence to answer that."
 
     if verbose:
         print("[ORCHESTRATOR] Workflow complete.")
+    if state.verification:
+        save_last_user_query(state.session_id, state.user_query)
+        return state.verification
+    return "Stopped because the maximum number of orchestration steps was reached."
+
+
+# Each call is one Langfuse trace. The session id groups the traces of one chat.
+@observe(
+    name="answer-query", as_type="agent", capture_input=False, capture_output=False
+)
+def orchestrator_agent(
+    user_query: str,
+    *,
+    collection_name: str,
+    session_id: str = "default",
+    verbose: bool = True,
+) -> OrchestratorState:
+    langfuse = get_client()
+    langfuse.update_current_span(
+        input=user_query, metadata={"collection_name": collection_name}
+    )
+    with propagate_attributes(session_id=session_id):
+        # Load session context for follow-up questions and cached evidence reuse.
+        session_context = get_session_context(session_id)
+
+        state = OrchestratorState(
+            session_id=session_id,
+            collection_name=collection_name,
+            user_query=user_query,
+            # Current date to support time-aware decisions.
+            current_date=datetime.now().astimezone().date().isoformat(),
+            last_user_query=session_context.last_user_query,
+            cached_query=session_context.cached_query,
+            cached_evidence=session_context.cached_evidence,
+        )
+        state.final_answer = run_orchestration(state, verbose=verbose)
+
+    langfuse.update_current_span(output=state.final_answer)
     return state

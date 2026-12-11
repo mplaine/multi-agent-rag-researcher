@@ -6,9 +6,12 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+# Langfuse patches the OpenAI SDK when this module loads, so it also traces the LangChain embedding calls.
+import langfuse.openai  # noqa: F401
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langfuse import observe
 from qdrant_client import QdrantClient, models
 
 from rag_researcher.config import (
@@ -186,6 +189,7 @@ def corpus_collection_name(pdf_paths: list[Path]) -> str:
 # Ingest the pdfs of a folder into their own collection.
 # ponytail: Old collections stay in data/qdrant_storage, because no code deletes them.
 # Delete that folder to free the disk space. Add a clean-up step if uploads become frequent.
+@observe(name="ingest-documents")
 def ingest_documents(pdf_dir: Path) -> dict[str, Any]:
     if not pdf_dir.exists():
         raise FileNotFoundError(f"PDF directory not found: {pdf_dir}")

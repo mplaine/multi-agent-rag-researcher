@@ -1,6 +1,10 @@
 """Settings that more than one module uses: file paths and model names."""
 
+import logging
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 # This file is src/rag_researcher/config.py, so the project root is two folders up.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -18,3 +22,12 @@ REASONING_EFFORT = "low"
 # The vector size must match the embedding model.
 EMBEDDING_MODEL = "text-embedding-3-small"
 EMBEDDING_VECTOR_SIZE = 1536
+
+
+# Load .env into the environment. A variable that the shell sets has priority.
+def load_environment() -> None:
+    load_dotenv(ENV_FILE)
+    # Without keys, the Langfuse SDK logs a warning for each traced call.
+    if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
+        logging.getLogger("langfuse").setLevel(logging.ERROR)
+        print("Langfuse tracing is off because LANGFUSE_PUBLIC_KEY is not set.")

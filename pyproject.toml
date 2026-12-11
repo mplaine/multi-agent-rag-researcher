@@ -9,6 +9,7 @@ dependencies = [
     "langchain-community==0.4.1",
     "langchain-openai==1.1.12",
     "langchain-text-splitters==1.1.1",
+    "langfuse==5.3.0",
     "openai==2.28.0",
     "pypdf==6.9.0",
     "python-dotenv==1.2.2",

@@ -3,10 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
-from dotenv import load_dotenv
-
 from rag_researcher.agents import orchestrator_agent
-from rag_researcher.config import DOCS_DIR, ENV_FILE
+from rag_researcher.config import DOCS_DIR, load_environment
 from rag_researcher.memory import init_memory
 from rag_researcher.retrieval import close_qdrant_client, ingest_documents
 
@@ -54,7 +52,7 @@ def chat_with_supervisor(collection_name: str, session_id: str | None = None) ->
 
 
 def main() -> None:
-    load_dotenv(ENV_FILE)
+    load_environment()
     try:
         collection_name = initialize_app(DOCS_DIR)
         chat_with_supervisor(collection_name)

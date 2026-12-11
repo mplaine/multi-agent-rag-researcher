@@ -3,6 +3,8 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
+# Langfuse patches the OpenAI SDK when this module loads.
+import langfuse.openai  # noqa: F401
 from openai import OpenAI
 
 from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
@@ -11,6 +13,8 @@ from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
 ToolHandler = Callable[[dict[str, Any]], str]
 
 
+# Langfuse records each call of this client as a generation in the current trace.
+# Without Langfuse keys, the client works as the plain OpenAI client.
 @lru_cache(maxsize=1)
 def get_openai_client() -> OpenAI:
     return OpenAI()
@@ -19,6 +23,7 @@ def get_openai_client() -> OpenAI:
 # Send one request to the OpenAI Responses API.
 def run_model(
     *,
+    name: str,
     instructions: str,
     input_data: Any,
     tools: list[dict[str, Any]] | None = None,
@@ -36,9 +41,12 @@ def run_model(
         tool_choice="auto",
         previous_response_id=previous_response_id,
         parallel_tool_calls=False,
+        # Langfuse uses this name for the generation. It is not sent to OpenAI.
+        name=name,
     )
     if reasoning_effort:
-        request["reasoning"] = {"effort": reasoning_effort}
+        # The reasoning summary shows in the trace why the model chose a tool.
+        request["reasoning"] = {"effort": reasoning_effort, "summary": "auto"}
     if text_format is not None:
         return client.responses.parse(**request, text_format=text_format)
     return client.responses.create(**request)
@@ -46,6 +54,7 @@ def run_model(
 
 def run_tool_loop(
     *,
+    name: str,
     instructions: str,
     input_data: Any,
     tools: list[dict[str, Any]],
@@ -60,7 +69,9 @@ def run_tool_loop(
     The function returns the text reply of the model.
     The function returns None if the model still calls tools after max_rounds rounds.
     """
-    response = run_model(instructions=instructions, input_data=input_data, tools=tools)
+    response = run_model(
+        name=name, instructions=instructions, input_data=input_data, tools=tools
+    )
     for _ in range(max_rounds):
         function_calls = [
             item for item in response.output if item.type == "function_call"
@@ -87,6 +98,7 @@ def run_tool_loop(
             )
 
         response = run_model(
+            name=name,
             instructions=instructions,
             input_data=next_input,
             tools=tools,

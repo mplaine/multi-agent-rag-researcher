@@ -18,6 +18,7 @@ The three worker agents are:
 4. Tavily for web search
 5. SQLite for short-term memory
 6. Gradio UI for browser-based interaction
+7. Langfuse to trace the agents and the model calls (optional)
 
 ## Multi-Agent Architecture
 
@@ -124,6 +125,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 -   [uv](https://docs.astral.sh/uv/getting-started/installation/)
 -   OpenAI API key
 -   Tavily API key
+-   Langfuse API keys (optional, to send traces)
 
 ### Installation
 
@@ -150,6 +152,8 @@ cp .env.example .env
 
 4. Open `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY` to your API keys.
 
+    To send traces to Langfuse, also set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. See [Trace with Langfuse](#trace-with-langfuse).
+
     Git ignores the `.env` file, so your keys stay out of the repository. The apps load `.env` at startup. A variable that you set in the shell overrides the value in `.env`.
 
 5. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
@@ -175,6 +179,25 @@ uv run rag-researcher-ui
 ```
 
 The UI automatically loads the default PDFs from `docs/` on startup. If you upload new PDFs, they replace the active indexed document set for that UI session.
+
+## Trace with Langfuse
+
+The app sends traces to [Langfuse](https://langfuse.com) when `.env` contains the Langfuse keys. Without the keys, the app works as usual and sends no traces.
+
+1. Create a project in Langfuse. Then open **Settings > API Keys** and create a key pair.
+2. In `.env`, set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to the key pair.
+3. Set `LANGFUSE_BASE_URL` to the region of your project. The default is the EU region, `https://cloud.langfuse.com`. The US region is `https://us.cloud.langfuse.com`.
+4. Start the CLI or the UI, and ask a question.
+
+Each question makes one trace with the name `answer-query`. The trace contains these observations:
+
+-   The agents: `retrieve-evidence`, `write-report` and `verify-report`
+-   The model calls, with the model name and the token usage: `plan-next-step`, `plan-retrieval`, `draft-report` and `check-report`
+-   The retrieval steps: `search-documents` and `search-web`, and the `reuse-cached-evidence` tool
+
+All traces of one chat have the same session ID, so the Langfuse **Sessions** view shows the full chat. Each PDF ingest makes one trace with the name `ingest-documents`.
+
+To turn off the traces and keep the keys, set `LANGFUSE_TRACING_ENABLED=false`.
 
 ## Development
 

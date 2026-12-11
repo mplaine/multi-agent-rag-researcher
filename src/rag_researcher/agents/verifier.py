@@ -1,3 +1,5 @@
+from langfuse import observe
+
 from rag_researcher.llm import run_model
 
 """
@@ -11,6 +13,7 @@ before returning the final verified report.
 """
 
 
+@observe(name="verify-report", as_type="agent")
 def verifier_agent(
     user_query: str,
     written_draft: str,
@@ -49,6 +52,7 @@ def verifier_agent(
     )
 
     response = run_model(
+        name="check-report",
         instructions=instructions,
         input_data=input_text,
         tools=None,

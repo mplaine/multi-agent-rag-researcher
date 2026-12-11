@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Any
 
+from langfuse import observe
 from tavily import TavilyClient
 
 
@@ -11,6 +12,7 @@ def get_tavily_client() -> TavilyClient:
 
 
 # Search the web for supporting context.
+@observe(name="search-web", as_type="retriever")
 def web_search(query: str, num_results: int = 5) -> dict[str, Any]:
     try:
         result = get_tavily_client().search(
