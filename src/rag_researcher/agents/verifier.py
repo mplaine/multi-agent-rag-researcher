@@ -1,6 +1,5 @@
-from config import LLM_MODEL, REASONING_EFFORT
-
-from .model_runner import run_model
+from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+from rag_researcher.llm import run_model
 
 """
 Verifier Agent

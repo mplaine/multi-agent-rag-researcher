@@ -1,19 +1,12 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import gradio as gr
 from dotenv import load_dotenv
 from gradio.themes import Soft
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from config import ENV_FILE
-from qdrant_vector_database import close_qdrant_client
-from ui.gradio_handlers import (
+from rag_researcher.config import ENV_FILE
+from rag_researcher.retrieval import close_qdrant_client
+from rag_researcher.ui.handlers import (
     INITIAL_STATE,
     INITIAL_STATUS,
     chat,
@@ -131,9 +124,13 @@ with gr.Blocks(theme=Soft()) as demo:
 demo.queue(default_concurrency_limit=1)
 
 
-if __name__ == "__main__":
+def main() -> None:
     load_dotenv(ENV_FILE)
     try:
         demo.launch()
     finally:
         close_qdrant_client()
+
+
+if __name__ == "__main__":
+    main()

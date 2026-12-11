@@ -1451,7 +1451,7 @@ wheels = [
 [[package]]
 name = "multi-agent-rag-researcher"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "gradio" },
     { name = "langchain-community" },

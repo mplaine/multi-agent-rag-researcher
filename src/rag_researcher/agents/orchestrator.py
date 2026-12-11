@@ -2,18 +2,16 @@ import json
 from datetime import datetime
 from typing import Any
 
-from config import LLM_MODEL, REASONING_EFFORT
-from memory import (
+from rag_researcher.agents.retriever import retriever_agent
+from rag_researcher.agents.verifier import verifier_agent
+from rag_researcher.agents.writer import writer_agent
+from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+from rag_researcher.llm import run_model
+from rag_researcher.memory import (
     build_evidence_context,
     get_session_context,
     save_evidence,
     save_last_user_query,
-)
-from worker_agents import (
-    retriever_agent,
-    run_model,
-    verifier_agent,
-    writer_agent,
 )
 
 """

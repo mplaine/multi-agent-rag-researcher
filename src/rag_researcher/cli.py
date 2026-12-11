@@ -5,10 +5,10 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
-from config import DOCS_DIR, ENV_FILE
-from memory import init_memory
-from orchestrator_agent import orchestrator_agent
-from qdrant_vector_database import close_qdrant_client, ingest_documents
+from rag_researcher.agents import orchestrator_agent
+from rag_researcher.config import DOCS_DIR, ENV_FILE
+from rag_researcher.memory import init_memory
+from rag_researcher.retrieval import close_qdrant_client, ingest_documents
 
 
 def initialize_app(pdf_dir: Path) -> None:
@@ -41,10 +41,14 @@ def chat_with_supervisor(session_id: str | None = None) -> None:
         print()
 
 
-if __name__ == "__main__":
+def main() -> None:
     load_dotenv(ENV_FILE)
     try:
         initialize_app(DOCS_DIR)
         chat_with_supervisor()
     finally:
         close_qdrant_client()
+
+
+if __name__ == "__main__":
+    main()

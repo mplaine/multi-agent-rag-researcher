@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import sys
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -12,14 +11,10 @@ from time import sleep
 from typing import Any
 from uuid import uuid4
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from config import DOCS_DIR
-from memory import init_memory
-from orchestrator_agent import orchestrator_agent
-from qdrant_vector_database import ingest_documents
+from rag_researcher.agents import orchestrator_agent
+from rag_researcher.config import DOCS_DIR
+from rag_researcher.memory import init_memory
+from rag_researcher.retrieval import ingest_documents
 
 
 def build_app_state(

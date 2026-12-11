@@ -209,10 +209,8 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Memory
-utils/qdrant_storage/
-utils/indexed_documents.json
-utils/memory.db
+# Runtime data: the SQLite memory, the Qdrant storage and the document catalog.
+data/
 
 # Archify writes generated diagrams to this folder.
 .archify/

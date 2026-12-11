@@ -1,8 +1,7 @@
 import sqlite3
 
-from config import MEMORY_DB_PATH
-
-from .helpers import build_evidence_context
+from rag_researcher.config import DATA_DIR, MEMORY_DB_PATH
+from rag_researcher.memory.helpers import build_evidence_context
 
 """
 Memory
@@ -17,6 +16,7 @@ and reuse evidence when it is still relevant.
 
 # get sqlite connection for memory operations
 def get_memory_connection() -> sqlite3.Connection:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(MEMORY_DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn

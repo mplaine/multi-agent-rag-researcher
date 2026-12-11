@@ -1,15 +1,16 @@
 import json
-from functools import lru_cache
 from typing import Any, Literal
 
 from pydantic import BaseModel
-from tavily import TavilyClient
 
-from config import LLM_MODEL, REASONING_EFFORT
-from memory import infer_route_used
-from qdrant_vector_database import get_indexed_document_catalog, similarity_search
-
-from .model_runner import run_model
+from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+from rag_researcher.llm import run_model
+from rag_researcher.memory import infer_route_used
+from rag_researcher.retrieval import (
+    get_indexed_document_catalog,
+    similarity_search,
+    web_search,
+)
 
 """
 Retriever Agent 
@@ -23,12 +24,6 @@ search the web for up-to-date information or use both tools.
 If local document evidence is weak or missing, it can fall back to web search
 to gather broader context.
 """
-
-
-# Create the Tavily client on first use. TavilyClient reads TAVILY_API_KEY from the environment.
-@lru_cache(maxsize=1)
-def get_tavily_client() -> TavilyClient:
-    return TavilyClient()
 
 
 # Structured output returned by the retriever agent.
@@ -78,22 +73,6 @@ def retrieve_document(
             for item in results
         ],
     }
-
-
-# Search the web for supporting context.
-def web_search(query: str, num_results: int = 5) -> dict[str, Any]:
-    try:
-        result = get_tavily_client().search(
-            query=query,
-            search_depth="basic",
-            max_results=num_results,
-            include_answer=False,
-            include_raw_content=True,
-            include_images=False,
-        )
-        return {"query": query, "results": result.get("results", [])}
-    except Exception:
-        return {"query": query, "results": []}
 
 
 # Guides the retriever agent on how to interact with the available tools

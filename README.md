@@ -12,7 +12,7 @@ The three worker agents are:
 
 ## Key Components
 
-1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `config.py`)
+1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `src/rag_researcher/config.py`)
 2. Step-by-step function calling that allows the agents to interact with one another
 3. Qdrant vector database for local PDF retrieval
 4. Tavily for web search
@@ -96,22 +96,23 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 
 ```text
 .
+├── data/                         # Runtime data, created at runtime (not in git)
+│   ├── memory.db                 # SQLite session memory
+│   └── qdrant_storage/           # Local Qdrant vector store
 ├── docs/                         # Default PDF files
-├── memory/                       # SQLite-backed session memory helpers
-├── qdrant_vector_database/       # PDF ingestion and similarity search
-├── ui/                           # Gradio app and UI handlers
-├── utils/
-│   ├── memory.db                 # Created at runtime
-│   └── qdrant_storage/           # Created at runtime
-├── worker_agents/                # Retriever, writer, and verifier
-├── .env                          # Local API keys
+├── src/rag_researcher/
+│   ├── agents/                   # Orchestrator, retriever, writer and verifier
+│   ├── memory/                   # SQLite session memory
+│   ├── retrieval/                # PDF ingestion, Qdrant search and Tavily web search
+│   ├── ui/                       # Gradio app and UI handlers
+│   ├── cli.py                    # CLI entry point
+│   ├── config.py                 # File paths and model names
+│   └── llm.py                    # OpenAI Responses API calls
+├── .env                          # Local API keys (not in git)
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
 ├── .python-version               # Python version for uv
-├── config.py                     # File paths and model names
-├── orchestrator_agent.py         # Main coordinator
-├── pyproject.toml                # Dependencies, Ruff and Pyright settings
-├── run_orchestrator.py           # CLI entry point
+├── pyproject.toml                # Package, dependencies, Ruff and Pyright settings
 └── uv.lock                       # Exact versions of all packages
 ```
 
@@ -138,7 +139,7 @@ cd multi-agent-rag-researcher
 uv sync
 ```
 
-    This command creates the `.venv/` environment. It installs the Python version from `.python-version` and the package versions from `uv.lock`.
+    This command creates the `.venv/` environment. It installs the Python version from `.python-version`, the package versions from `uv.lock` and the project itself in editable mode.
 
 3. Copy the `.env.example` template to a new `.env` file:
 
@@ -157,7 +158,7 @@ cp .env.example .env
 Start the command-line app:
 
 ```bash
-uv run python run_orchestrator.py
+uv run rag-researcher
 ```
 
 The `uv run` command uses the project environment. You do not have to activate it.
@@ -169,7 +170,7 @@ When the CLI starts, it ingests the PDFs in `docs/` into the local Qdrant store.
 Start the Gradio UI:
 
 ```bash
-uv run python ui/gradio_app.py
+uv run rag-researcher-ui
 ```
 
 The UI automatically loads the default PDFs from `docs/` on startup. If you upload new PDFs, they replace the active indexed document set for that UI session.
@@ -220,6 +221,6 @@ uv run pyright
 
 ## Notes
 
--   Session memory is stored in `utils/memory.db`.
--   Local Qdrant data is stored in `utils/qdrant_storage/`.
+-   The app keeps session memory in `data/memory.db`.
+-   The app keeps the local Qdrant data in `data/qdrant_storage/`.
 -   The system is designed for research and factual question answering, not for unrelated general-purpose tasks.

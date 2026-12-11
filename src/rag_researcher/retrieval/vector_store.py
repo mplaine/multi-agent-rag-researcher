@@ -11,7 +11,7 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from qdrant_client import QdrantClient, models
 
-from config import (
+from rag_researcher.config import (
     EMBEDDING_MODEL,
     EMBEDDING_VECTOR_SIZE,
     INDEXED_DOCUMENTS_PATH,
