@@ -112,3 +112,5 @@ def test_loop_returns_none_when_the_model_keeps_calling_tools(fake_model):
 
     assert result is None
     assert len(tool_calls) == 2
+    # The loop sends no request after the last round, because it cannot use the reply.
+    assert len(fake_model.calls) == 2

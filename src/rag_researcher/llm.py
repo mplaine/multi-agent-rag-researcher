@@ -62,17 +62,23 @@ def run_tool_loop(
 ) -> str | None:
     """Let the model call tools until it replies with text.
 
-    Each round runs the requested tools and sends their outputs back to the model.
-    If status_message is set, its text follows the tool outputs as a user message.
+    Each round sends one request and runs the tools that the model requests.
+    The next request sends the tool outputs to the model.
+    If the caller gives status_message, its text follows the tool outputs as a user message.
     Each request sends the full conversation, so each generation in the trace shows all that the model read.
+
     The function returns the text reply of the model.
-    The function returns None if the model still calls tools after max_rounds rounds.
+    The function sends max_rounds requests or fewer.
+    If the model still calls tools in the last round, the function runs the tools and returns None.
     """
     conversation: list[Any] = [{"role": "user", "content": input_data}]
-    response = run_model(
-        name=name, instructions=instructions, input_data=[*conversation], tools=tools
-    )
     for _ in range(max_rounds):
+        response = run_model(
+            name=name,
+            instructions=instructions,
+            input_data=[*conversation],
+            tools=tools,
+        )
         function_calls = [
             item for item in response.output if item.type == "function_call"
         ]
@@ -97,11 +103,4 @@ def run_tool_loop(
             conversation.append(
                 {"type": "message", "role": "user", "content": status_message()}
             )
-
-        response = run_model(
-            name=name,
-            instructions=instructions,
-            input_data=[*conversation],
-            tools=tools,
-        )
     return None
