@@ -11,7 +11,7 @@ import langfuse.openai  # noqa: F401
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langfuse import observe
+from langfuse import get_client, observe
 from qdrant_client import QdrantClient, models
 
 from rag_researcher.config import (
@@ -152,7 +152,9 @@ def get_indexed_document_catalog(collection_name: str) -> list[dict[str, str]]:
 # Create the embedding model on first use. It reads OPENAI_API_KEY from the environment.
 @lru_cache(maxsize=1)
 def get_embedding_model() -> OpenAIEmbeddings:
-    return OpenAIEmbeddings(model=EMBEDDING_MODEL)
+    # The chunks and the queries are shorter than the token limit, so LangChain can send the text.
+    # Then the embedding observations in Langfuse show the text, not token IDs.
+    return OpenAIEmbeddings(model=EMBEDDING_MODEL, check_embedding_ctx_length=False)
 
 
 # create vector embeddings and qdrant payloads for chunks
@@ -189,8 +191,9 @@ def corpus_collection_name(pdf_paths: list[Path]) -> str:
 # Ingest the pdfs of a folder into their own collection.
 # ponytail: Old collections stay in data/qdrant_storage, because no code deletes them.
 # Delete that folder to free the disk space. Add a clean-up step if uploads become frequent.
-@observe(name="ingest-documents")
+@observe(name="ingest-documents", capture_input=False)
 def ingest_documents(pdf_dir: Path) -> dict[str, Any]:
+    get_client().update_current_span(input=str(pdf_dir))
     if not pdf_dir.exists():
         raise FileNotFoundError(f"PDF directory not found: {pdf_dir}")
 

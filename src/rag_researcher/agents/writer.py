@@ -1,4 +1,4 @@
-from langfuse import observe
+from langfuse import get_client, observe
 
 from rag_researcher.llm import run_model
 
@@ -11,8 +11,11 @@ Main role is to draft a clear, grounded response from the evidence it receives.
 """
 
 
-@observe(name="write-report", as_type="agent")
+@observe(name="write-report", as_type="agent", capture_input=False)
 def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> str:
+    get_client().update_current_span(
+        input={"user_query": user_query, "evidence": evidence_text}
+    )
     if verbose:
         print("[Writer Agent] Writing report...")
 

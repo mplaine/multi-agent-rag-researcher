@@ -352,7 +352,7 @@ def orchestrator_agent(
     langfuse.update_current_span(
         input=user_query, metadata={"collection_name": collection_name}
     )
-    with propagate_attributes(session_id=session_id):
+    with propagate_attributes(session_id=session_id, trace_name="answer-query"):
         # Load session context for follow-up questions and cached evidence reuse.
         session_context = get_session_context(session_id)
 

@@ -27,7 +27,6 @@ def run_model(
     instructions: str,
     input_data: Any,
     tools: list[dict[str, Any]] | None = None,
-    previous_response_id: str | None = None,
     model: str = LLM_MODEL,
     reasoning_effort: str | None = REASONING_EFFORT,
     text_format: Any = None,
@@ -39,7 +38,6 @@ def run_model(
         input=input_data,
         tools=tools or [],
         tool_choice="auto",
-        previous_response_id=previous_response_id,
         parallel_tool_calls=False,
         # Langfuse uses this name for the generation. It is not sent to OpenAI.
         name=name,
@@ -56,7 +54,7 @@ def run_tool_loop(
     *,
     name: str,
     instructions: str,
-    input_data: Any,
+    input_data: str,
     tools: list[dict[str, Any]],
     handlers: dict[str, ToolHandler],
     max_rounds: int,
@@ -66,11 +64,13 @@ def run_tool_loop(
 
     Each round runs the requested tools and sends their outputs back to the model.
     If status_message is set, its text follows the tool outputs as a user message.
+    Each request sends the full conversation, so each generation in the trace shows all that the model read.
     The function returns the text reply of the model.
     The function returns None if the model still calls tools after max_rounds rounds.
     """
+    conversation: list[Any] = [{"role": "user", "content": input_data}]
     response = run_model(
-        name=name, instructions=instructions, input_data=input_data, tools=tools
+        name=name, instructions=instructions, input_data=[*conversation], tools=tools
     )
     for _ in range(max_rounds):
         function_calls = [
@@ -79,13 +79,14 @@ def run_tool_loop(
         if not function_calls:
             return response.output_text or ""
 
-        next_input: list[dict[str, Any]] = []
+        # The output items include the reasoning items, which the model needs in the next round.
+        conversation.extend(response.output)
         for call in function_calls:
             handler = handlers.get(call.name)
             output = (
                 handler(json.loads(call.arguments)) if handler else "Unknown tool name."
             )
-            next_input.append(
+            conversation.append(
                 {
                     "type": "function_call_output",
                     "call_id": call.call_id,
@@ -93,15 +94,14 @@ def run_tool_loop(
                 }
             )
         if status_message:
-            next_input.append(
+            conversation.append(
                 {"type": "message", "role": "user", "content": status_message()}
             )
 
         response = run_model(
             name=name,
             instructions=instructions,
-            input_data=next_input,
+            input_data=[*conversation],
             tools=tools,
-            previous_response_id=response.id,
         )
     return None

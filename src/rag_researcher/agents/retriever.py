@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from langfuse import observe
+from langfuse import get_client, observe
 
 from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
 from rag_researcher.llm import run_tool_loop
@@ -26,13 +26,16 @@ to gather broader context.
 
 
 # Retrieve relevant document evidence for a query.
-@observe(name="search-documents", as_type="retriever")
+@observe(name="search-documents", as_type="retriever", capture_input=False)
 def retrieve_document(
     query: str,
     collection_name: str,
     per_doc_topk: int = 4,
     score_threshold: float | None = 0.2,
 ) -> dict[str, Any]:
+    get_client().update_current_span(
+        input=query, metadata={"collection_name": collection_name}
+    )
     try:
         results = similarity_search(
             query=query,
@@ -150,7 +153,7 @@ Rules:
 """
 
 
-@observe(name="retrieve-evidence", as_type="agent")
+@observe(name="retrieve-evidence", as_type="agent", capture_input=False)
 def retriever_agent(
     user_query: str,
     *,
@@ -158,6 +161,10 @@ def retriever_agent(
     last_user_query: str = "",
     verbose: bool = False,
 ) -> ResearchEvidencePack:
+    get_client().update_current_span(
+        input={"query": user_query, "last_user_query": last_user_query},
+        metadata={"collection_name": collection_name},
+    )
 
     # Expose indexed document titles so the model can judge whether the PDFs
     # are relevant before choosing a retrieval tool.
