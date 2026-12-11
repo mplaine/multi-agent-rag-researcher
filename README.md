@@ -101,24 +101,24 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── qdrant_vector_database/       # PDF ingestion and similarity search
 ├── ui/                           # Gradio app and UI handlers
 ├── utils/
-│   ├── requirements.txt          # Python dependencies
-│   ├── requirements-dev.txt      # Development tools
 │   ├── memory.db                 # Created at runtime
 │   └── qdrant_storage/           # Created at runtime
 ├── worker_agents/                # Retriever, writer, and verifier
 ├── .env                          # Local API keys
 ├── .env.example                  # Template for .env
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
+├── .python-version               # Python version for uv
 ├── orchestrator_agent.py         # Main coordinator
-├── pyproject.toml                # Ruff and Pyright settings
-└── run_orchestrator.py           # CLI entry point
+├── pyproject.toml                # Dependencies, Ruff and Pyright settings
+├── run_orchestrator.py           # CLI entry point
+└── uv.lock                       # Exact versions of all packages
 ```
 
 ## Setup Project
 
 ### Prerequisites
 
--   [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/install)
+-   [uv](https://docs.astral.sh/uv/getting-started/installation/)
 -   OpenAI API key
 -   Tavily API key
 
@@ -131,49 +131,35 @@ git clone https://github.com/ayoolaolafenwa/multi-agent-rag-researcher.git
 cd multi-agent-rag-researcher
 ```
 
-2. Create a conda environment with Python 3.12:
+2. Install Python and the dependencies:
 
 ```bash
-conda create -n multi-agent-rag-researcher python=3.12
+uv sync
 ```
 
-3. Activate the environment:
+    This command creates the `.venv/` environment. It installs the Python version from `.python-version` and the package versions from `uv.lock`.
 
-```bash
-conda activate multi-agent-rag-researcher
-```
-
-4. Install the dependencies:
-
-```bash
-pip install -r utils/requirements.txt
-```
-
-5. Copy the `.env.example` template to a new `.env` file:
+3. Copy the `.env.example` template to a new `.env` file:
 
 ```bash
 cp .env.example .env
 ```
 
-6. Open `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY` to your API keys.
+4. Open `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY` to your API keys.
 
     Git ignores the `.env` file, so your keys stay out of the repository. The apps load `.env` at startup. A variable that you set in the shell overrides the value in `.env`.
 
-7. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
+5. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
 
 ## Run Project
-
-Activate the conda environment in each new terminal before you start the app:
-
-```bash
-conda activate multi-agent-rag-researcher
-```
 
 Start the command-line app:
 
 ```bash
-python3 run_orchestrator.py
+uv run python run_orchestrator.py
 ```
+
+The `uv run` command uses the project environment. You do not have to activate it.
 
 When the CLI starts, it ingests the PDFs in `docs/` into the local Qdrant store. Type `q` or `exit` to end the session.
 
@@ -182,7 +168,7 @@ When the CLI starts, it ingests the PDFs in `docs/` into the local Qdrant store.
 Start the Gradio UI:
 
 ```bash
-python3 ui/gradio_app.py
+uv run python ui/gradio_app.py
 ```
 
 The UI automatically loads the default PDFs from `docs/` on startup. If you upload new PDFs, they replace the active indexed document set for that UI session.
@@ -195,24 +181,18 @@ The project uses these tools to check code quality:
 -   [Pyright](https://microsoft.github.io/pyright/) checks the types.
 -   [pre-commit](https://pre-commit.com/) runs Ruff and Pyright before each commit.
 
-The `pyproject.toml` file holds the settings for Ruff and Pyright.
+The `pyproject.toml` file holds the settings for Ruff and Pyright. The `uv sync` command installs these tools from the `dev` dependency group.
 
-1. Activate the conda environment:
+To add a package, use this command:
 
 ```bash
-conda activate multi-agent-rag-researcher
+uv add <package>
 ```
 
-2. Install the development tools:
+Install the Git hook:
 
 ```bash
-pip install -r utils/requirements-dev.txt
-```
-
-3. Install the Git hook:
-
-```bash
-pre-commit install
+uv run pre-commit install
 ```
 
 After this step, each `git commit` runs the checks. Ruff checks the staged Python files, and Pyright checks the full project. If a check fails, Git stops the commit. Ruff can fix some errors itself. If Ruff changes a file, add the file again and commit again.
@@ -220,21 +200,21 @@ After this step, each `git commit` runs the checks. Ruff checks the staged Pytho
 To run all checks on all files, use this command:
 
 ```bash
-pre-commit run --all-files
+uv run pre-commit run --all-files
 ```
 
 To run each tool alone, use these commands:
 
 ```bash
-ruff check --fix
+uv run ruff check --fix
 ```
 
 ```bash
-ruff format
+uv run ruff format
 ```
 
 ```bash
-pyright
+uv run pyright
 ```
 
 ## Notes
