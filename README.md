@@ -12,7 +12,7 @@ The three worker agents are:
 
 ## Key Components
 
-1. `gpt-5.4` model used by the orchestrator and all worker agents
+1. `gpt-6-luna` model used by the orchestrator and all worker agents
 2. Step-by-step function calling that allows the agents to interact with one another
 3. Qdrant vector database for local PDF retrieval
 4. Tavily for web search

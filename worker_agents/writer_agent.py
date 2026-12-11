@@ -1,6 +1,6 @@
 from .model_runner import run_model
 
-WRITER_MODEL = "gpt-5.4"
+WRITER_MODEL = "gpt-6-luna"
 WRITER_REASONING_EFFORT = "low"
 
 """

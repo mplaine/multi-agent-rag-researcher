@@ -1,6 +1,6 @@
 from .model_runner import run_model
 
-VERIFIER_MODEL = "gpt-5.4"
+VERIFIER_MODEL = "gpt-6-luna"
 VERIFIER_REASONING_EFFORT = "low"
 
 """
