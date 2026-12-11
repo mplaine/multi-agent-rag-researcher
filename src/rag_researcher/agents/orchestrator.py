@@ -1,13 +1,14 @@
-import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
+from typing import Any
 
 from rag_researcher.agents.retriever import retriever_agent
 from rag_researcher.agents.verifier import verifier_agent
 from rag_researcher.agents.writer import writer_agent
-from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
 from rag_researcher.evidence import ResearchEvidencePack
-from rag_researcher.llm import run_model
+from rag_researcher.llm import run_tool_loop
 from rag_researcher.memory import (
     get_session_context,
     save_evidence,
@@ -212,6 +213,90 @@ for the session to support followup questions and evidence reuse.
 """
 
 
+EVIDENCE_ALREADY_ACTIVE = (
+    "Evidence is already active for this turn; proceed to writing."
+)
+
+
+def reuse_cached_evidence(
+    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
+) -> str:
+    if state.evidence:
+        return EVIDENCE_ALREADY_ACTIVE
+    if state.cached_evidence is None:
+        return "No cached evidence is available to reuse."
+    if verbose:
+        print("[ORCHESTRATOR] Reusing cached evidence.")
+    state.evidence = state.cached_evidence
+    return f"Reused cached evidence: {args['reason']}"
+
+
+def call_retriever_agent(
+    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
+) -> str:
+    if state.evidence:
+        return EVIDENCE_ALREADY_ACTIVE
+    if state.retrieval_attempted:
+        return "Retrieval has already been attempted for this turn."
+    state.retrieval_attempted = True
+    if verbose:
+        print("[ORCHESTRATOR] Initializing Retriever Agent...")
+    evidence_pack = retriever_agent(
+        args["query"].strip() or state.user_query,
+        last_user_query=state.last_user_query,
+        verbose=verbose,
+    )
+    if not evidence_pack.has_evidence:
+        return evidence_pack.summary or "Retriever could not gather enough evidence."
+    state.evidence = evidence_pack
+    state.cached_query = state.user_query
+    state.cached_evidence = evidence_pack
+    save_evidence(state.session_id, state.user_query, evidence_pack)
+    return evidence_pack.model_dump_json()
+
+
+# The writer and verifier tools take their inputs from the state, not from the tool arguments.
+def call_writer_agent(
+    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
+) -> str:
+    if state.evidence is None:
+        return "Cannot write yet because no retrieval evidence has been activated."
+    if verbose:
+        print("[ORCHESTRATOR] Initializing Writer Agent...")
+    state.written_draft = writer_agent(
+        user_query=state.user_query,
+        evidence_text=state.evidence.formatted(),
+        verbose=verbose,
+    )
+    return state.written_draft
+
+
+def call_verifier_agent(
+    state: OrchestratorState, args: dict[str, Any], *, verbose: bool
+) -> str:
+    if not state.written_draft:
+        return "Cannot verify yet because no report draft exists."
+    if state.evidence is None:
+        return "Cannot verify yet because no retrieval evidence is active."
+    if verbose:
+        print("[ORCHESTRATOR] Initializing Verifier Agent...")
+    state.verification = verifier_agent(
+        user_query=state.user_query,
+        written_draft=state.written_draft,
+        evidence_text=state.evidence.formatted(),
+        verbose=verbose,
+    )
+    return state.verification
+
+
+ORCHESTRATOR_TOOL_HANDLERS: dict[str, Callable[..., str]] = {
+    "reuse_cached_evidence": reuse_cached_evidence,
+    "call_retriever_agent": call_retriever_agent,
+    "call_writer_agent": call_writer_agent,
+    "call_verifier_agent": call_verifier_agent,
+}
+
+
 def orchestrator_agent(
     user_query: str,
     session_id: str = "default",
@@ -230,136 +315,30 @@ def orchestrator_agent(
         cached_query=session_context.cached_query,
         cached_evidence=session_context.cached_evidence,
     )
-    evidence_already_active = (
-        "Evidence is already active for this turn; proceed to writing."
-    )
 
-    response = run_model(
+    # Allow up to 4 orchestration rounds before stopping.
+    reply = run_tool_loop(
         instructions=ORCHESTRATOR_INSTRUCTIONS,
-        model=LLM_MODEL,
-        reasoning_effort=REASONING_EFFORT,
         input_data=(
             f"User query: {user_query}\n\n"
             f"Current state:\n{build_orchestrator_prompt_context(state)}"
         ),
         tools=ORCHESTRATOR_TOOL_SCHEMAS,
+        handlers={
+            name: partial(handler, state, verbose=verbose)
+            for name, handler in ORCHESTRATOR_TOOL_HANDLERS.items()
+        },
+        max_rounds=4,
+        status_message=lambda: (
+            f"Updated state:\n{build_orchestrator_prompt_context(state)}"
+        ),
     )
 
-    # Allow up to 4 orchestration rounds before stopping.
-    for _ in range(4):
-        function_calls = [
-            item for item in response.output if item.type == "function_call"
-        ]
-
-        # If the model does not request any tools, return its direct reply.
-        if not function_calls:
-            state.final_answer = (
-                response.output_text
-                or "I couldn't find enough evidence to answer that."
-            )
-            save_last_user_query(session_id, user_query)
-            return state
-
-        tool_outputs = []
-
-        for call in function_calls:
-            name = call.name
-            args = json.loads(call.arguments)
-
-            if name == "reuse_cached_evidence":
-                if state.evidence:
-                    output = evidence_already_active
-                elif state.cached_evidence:
-                    if verbose:
-                        print("[ORCHESTRATOR] Reusing cached evidence.")
-                    state.evidence = state.cached_evidence
-                    output = f"Reused cached evidence: {args['reason']}"
-                else:
-                    output = "No cached evidence is available to reuse."
-
-            elif name == "call_retriever_agent":
-                if state.evidence:
-                    output = evidence_already_active
-                elif state.retrieval_attempted:
-                    output = "Retrieval has already been attempted for this turn."
-                else:
-                    state.retrieval_attempted = True
-                    if verbose:
-                        print("[ORCHESTRATOR] Initializing Retriever Agent...")
-                    evidence_pack = retriever_agent(
-                        args["query"].strip() or state.user_query,
-                        last_user_query=state.last_user_query,
-                        verbose=verbose,
-                    )
-                    output = evidence_pack.model_dump_json()
-                    if evidence_pack.has_evidence:
-                        state.evidence = evidence_pack
-                        state.cached_query = state.user_query
-                        state.cached_evidence = evidence_pack
-                        save_evidence(session_id, state.user_query, evidence_pack)
-                    else:
-                        output = (
-                            evidence_pack.summary
-                            or "Retriever could not gather enough evidence."
-                        )
-
-            elif name == "call_writer_agent":
-                if state.evidence is None:
-                    output = "Cannot write yet because no retrieval evidence has been activated."
-                else:
-                    if verbose:
-                        print("[ORCHESTRATOR] Initializing Writer Agent...")
-                    output = writer_agent(
-                        user_query=state.user_query,
-                        evidence_text=state.evidence.formatted(),
-                        verbose=verbose,
-                    )
-                    state.written_draft = output
-
-            elif name == "call_verifier_agent":
-                if not state.written_draft:
-                    output = "Cannot verify yet because no report draft exists."
-                elif state.evidence is None:
-                    output = (
-                        "Cannot verify yet because no retrieval evidence is active."
-                    )
-                else:
-                    if verbose:
-                        print("[ORCHESTRATOR] Initializing Verifier Agent...")
-                    output = verifier_agent(
-                        user_query=state.user_query,
-                        written_draft=state.written_draft,
-                        evidence_text=state.evidence.formatted(),
-                        verbose=verbose,
-                    )
-                    state.verification = output
-
-            else:
-                output = "Unknown tool name."
-
-            tool_outputs.append(
-                {
-                    "type": "function_call_output",
-                    "call_id": call.call_id,
-                    "output": output,
-                }
-            )
-
-        response = run_model(
-            instructions=ORCHESTRATOR_INSTRUCTIONS,
-            model=LLM_MODEL,
-            reasoning_effort=REASONING_EFFORT,
-            input_data=[
-                *tool_outputs,
-                {
-                    "type": "message",
-                    "role": "user",
-                    "content": f"Updated state:\n{build_orchestrator_prompt_context(state)}",
-                },
-            ],
-            tools=ORCHESTRATOR_TOOL_SCHEMAS,
-            previous_response_id=response.id,
-        )
+    # If the model stops calling tools, return its direct reply.
+    if reply is not None:
+        state.final_answer = reply or "I couldn't find enough evidence to answer that."
+        save_last_user_query(session_id, user_query)
+        return state
 
     if state.verification:
         state.final_answer = state.verification

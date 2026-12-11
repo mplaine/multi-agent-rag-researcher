@@ -1,4 +1,3 @@
-from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
 from rag_researcher.llm import run_model
 
 """
@@ -37,8 +36,6 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
     response = run_model(
         instructions=instructions,
         input_data=input_text,
-        model=LLM_MODEL,
-        reasoning_effort=REASONING_EFFORT,
         tools=None,
     )
     return response.output_text

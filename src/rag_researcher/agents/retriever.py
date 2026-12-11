@@ -1,9 +1,8 @@
 import json
 from typing import Any
 
-from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
 from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
-from rag_researcher.llm import run_model
+from rag_researcher.llm import run_tool_loop
 from rag_researcher.retrieval import (
     get_indexed_document_catalog,
     similarity_search,
@@ -153,8 +152,6 @@ def retriever_agent(
     verbose: bool = False,
 ) -> ResearchEvidencePack:
 
-    previous_response_id: str | None = None
-
     # Expose indexed document titles so the model can judge whether the PDFs
     # are relevant before choosing a retrieval tool.
     document_catalog = get_indexed_document_catalog()
@@ -165,77 +162,54 @@ def retriever_agent(
         )
         or "- None"
     )
-    pending_input: Any = (
-        f"Current user query: {user_query.strip()}\n"
-        f"Last user query: {last_user_query.strip() or 'None'}\n"
-        f"Indexed document titles and topic hints:\n{indexed_documents_text}"
-    )
+
+    # The tool handlers keep the last result that contains evidence.
     document_evidence: dict[str, Any] | None = None
     web_evidence: dict[str, Any] | None = None
-    summary = ""
+
+    def handle_retrieve_document(args: dict[str, Any]) -> str:
+        nonlocal document_evidence
+        if verbose:
+            print("[Retriever Agent] Retrieving document evidence...")
+        result = retrieve_document(args["query"].strip())
+        if result["chunks"]:
+            document_evidence = result
+        return json.dumps(result)
+
+    def handle_web_search(args: dict[str, Any]) -> str:
+        nonlocal web_evidence
+        if verbose:
+            print("[Retriever Agent] Searching the web...")
+        result = web_search(args["query"].strip())
+        if result["results"]:
+            web_evidence = result
+        return json.dumps(result)
 
     # Allow a few tool-call rounds before finalizing the retrieval summary.
-    for _ in range(4):
-        response = run_model(
-            instructions=RETRIEVER_INSTRUCTIONS,
-            input_data=pending_input,
-            model=LLM_MODEL,
-            tools=RETRIEVER_TOOL_SCHEMAS,
-            previous_response_id=previous_response_id,
-            reasoning_effort=REASONING_EFFORT,
-        )
-        previous_response_id = response.id
-
-        tool_results = []
-        function_calls = [
-            item for item in response.output if item.type == "function_call"
-        ]
-
-        if not function_calls:
-            # If the model stops calling tools, treat its final text as the
-            # retriever-facing summary for this turn.
-            summary = (response.output_text or "").strip()
-            break
-
-        for call in function_calls:
-            query = json.loads(call.arguments)["query"].strip()
-
-            if call.name == "retrieve_document":
-                if verbose:
-                    print("[Retriever Agent] Retrieving document evidence...")
-                function_response = retrieve_document(query)
-                if function_response.get("chunks"):
-                    document_evidence = function_response
-            else:
-                if verbose:
-                    print("[Retriever Agent] Searching the web...")
-                function_response = web_search(query)
-                if function_response.get("results"):
-                    web_evidence = function_response
-
-            tool_results.append(
-                {
-                    "type": "function_call_output",
-                    "call_id": call.call_id,
-                    "output": json.dumps(function_response),
-                }
-            )
-
-        pending_input = tool_results
-
-    document_chunks = document_evidence.get("chunks") if document_evidence else []
-    web_results = web_evidence.get("results") if web_evidence else []
-    route_used = infer_route_used(document_chunks or [], web_results or [])
+    # The final text of the model is the retrieval summary for this turn.
+    summary = run_tool_loop(
+        instructions=RETRIEVER_INSTRUCTIONS,
+        input_data=(
+            f"Current user query: {user_query.strip()}\n"
+            f"Last user query: {last_user_query.strip() or 'None'}\n"
+            f"Indexed document titles and topic hints:\n{indexed_documents_text}"
+        ),
+        tools=RETRIEVER_TOOL_SCHEMAS,
+        handlers={
+            "retrieve_document": handle_retrieve_document,
+            "web_search": handle_web_search,
+        },
+        max_rounds=4,
+    )
 
     # Return the route used, a short summary and any collected evidence.
     return ResearchEvidencePack(
         query=user_query,
-        route_used=route_used,
-        summary=summary,
-        document_evidence=document_evidence
-        if document_evidence and document_evidence.get("chunks")
-        else None,
-        web_evidence=web_evidence
-        if web_evidence and web_evidence.get("results")
-        else None,
+        route_used=infer_route_used(
+            (document_evidence or {}).get("chunks") or [],
+            (web_evidence or {}).get("results") or [],
+        ),
+        summary=(summary or "").strip(),
+        document_evidence=document_evidence,
+        web_evidence=web_evidence,
     )
