@@ -213,3 +213,6 @@ __marimo__/
 utils/qdrant_storage/
 utils/indexed_documents.json
 utils/memory.db
+
+# Archify writes generated diagrams to this folder.
+.archify/
