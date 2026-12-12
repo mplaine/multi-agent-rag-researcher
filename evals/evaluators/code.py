@@ -54,6 +54,15 @@ def tool_order_valid(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] |
     return valid, " -> ".join(calls) or "No tool calls"
 
 
+def source_route_correct(
+    turn: Turn, expected: dict[str, Any]
+) -> tuple[bool, str] | None:
+    if not is_evidence_turn(expected) or not expected.get("routes"):
+        return None
+    route = turn.get("route_used")
+    return route in expected["routes"], f"Route: {route}"
+
+
 def refusal_exact(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
     if expected.get("class") != "out_of_scope":
         return None
@@ -133,6 +142,7 @@ E2E_CHECKS = [
     for check in (
         route_correct,
         tool_order_valid,
+        source_route_correct,
         refusal_exact,
         citations_from_evidence,
         no_preamble,

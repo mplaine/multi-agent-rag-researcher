@@ -26,6 +26,7 @@ def make_turn(**overrides: Any) -> dict[str, Any]:
             "call_writer_agent",
             "call_verifier_agent",
         ],
+        "route_used": "documents",
         "citations": [CITATION],
         "urls": ["https://example.com/a"],
         "latency_s": 10.0,
@@ -52,6 +53,17 @@ def test_tool_order_needs_evidence_then_writer_then_verifier():
     two_retrievals = make_turn(tool_calls=["call_retriever_agent"] * 2)
     assert code.tool_order_valid(two_retrievals, EVIDENCE)[0] is False  # type: ignore[index]
     assert code.tool_order_valid(make_turn(), {"class": "social"}) is None
+
+
+def test_source_route_must_be_an_expected_route():
+    web_item = EVIDENCE | {"routes": ["web"]}
+    assert code.source_route_correct(make_turn(), web_item) == (
+        False,
+        "Route: documents",
+    )
+    assert code.source_route_correct(make_turn(route_used="web"), web_item)[0]  # type: ignore[index]
+    assert code.source_route_correct(make_turn(), EVIDENCE) is None
+    assert code.source_route_correct(make_turn(), {"class": "social"}) is None
 
 
 def test_refusal_must_be_the_fixed_sentence():
