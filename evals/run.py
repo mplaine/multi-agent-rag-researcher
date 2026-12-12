@@ -1,0 +1,217 @@
+"""Run an eval suite, and write a report for the person who runs it.
+
+Example: uv run python -m evals.run --suite e2e --trials 3
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
+from typing import Any, cast
+
+from evals import report
+
+ROOT = Path(__file__).resolve().parents[1]
+EVALS_DIR = ROOT / "evals"
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run an eval suite and write a report."
+    )
+    # ponytail: phase 3 of evals/PLAN.md adds the component suites.
+    parser.add_argument("--suite", choices=["e2e"], required=True)
+    parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--items", help="Run only these item IDs, separated by commas.")
+    parser.add_argument(
+        "--record-web",
+        action="store_true",
+        help="Call Tavily and save the web results of each item.",
+    )
+    parser.add_argument(
+        "--save-baseline",
+        action="store_true",
+        help="Save the metrics of this run as the baseline of the suite.",
+    )
+    args = parser.parse_args(argv)
+    if args.record_web and args.trials != 1:
+        parser.error("--record-web needs --trials 1.")
+    return args
+
+
+def load_items(suite: str, item_ids: str | None) -> tuple[Path, list[dict[str, Any]]]:
+    path = EVALS_DIR / "datasets" / f"{suite}.jsonl"
+    records = [
+        json.loads(line) for line in path.read_text().splitlines() if line.strip()
+    ]
+    if item_ids:
+        wanted = set(item_ids.split(","))
+        records = [record for record in records if record["id"] in wanted]
+        if missing := wanted - {record["id"] for record in records}:
+            sys.exit(
+                f"These items are not in {path.name}: {', '.join(sorted(missing))}"
+            )
+    items = [
+        {
+            "input": record["input"],
+            "expected_output": record["expected_output"],
+            "metadata": {"item_id": record["id"], **record["metadata"]},
+        }
+        for record in records
+    ]
+    return path, items
+
+
+def git(*args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    # The app reads these variables when Python imports it, so the runner sets them first.
+    # Its own data folder keeps the eval index apart from the UI and from its Qdrant lock.
+    os.environ.setdefault("RAG_RESEARCHER_DATA_DIR", str(ROOT / "data" / "eval"))
+    # load_dotenv keeps a variable that exists, so the value in .env does not replace this one.
+    os.environ["LANGFUSE_TRACING_ENVIRONMENT"] = "evaluation"
+
+    from langfuse import get_client
+
+    from evals import e2e, web
+    from evals.evaluators.code import E2E_CHECKS
+    from rag_researcher.cli import initialize_app
+    from rag_researcher.config import DOCS_DIR, LLM_MODEL, load_environment
+    from rag_researcher.retrieval import close_qdrant_client
+
+    load_environment()
+    dataset_path, items = load_items(args.suite, args.items)
+    web_client = web.install(record=args.record_web)
+    data = [
+        {**item, "metadata": {**item["metadata"], "trial": trial}}
+        for trial in range(1, args.trials + 1)
+        for item in items
+    ]
+    langfuse = get_client()
+    try:
+        collection_name = initialize_app(DOCS_DIR)
+        print(f"Running {len(data)} item runs. This calls the models and costs money.")
+        result = langfuse.run_experiment(
+            name=f"rag-researcher/{args.suite}",
+            description=f"The {args.suite} suite of evals/PLAN.md",
+            # The SDK types are narrower than the plain dicts and functions that it accepts.
+            data=cast(Any, data),
+            task=cast(Any, partial(e2e.run_item, collection_name=collection_name)),
+            evaluators=cast(Any, E2E_CHECKS),
+            # The local Qdrant client and the shared memory run one item at a time.
+            max_concurrency=1,
+            metadata={"web_mode": "record" if args.record_web else "replay"},
+        )
+    finally:
+        close_qdrant_client()
+
+    rows = []
+    for item_result in result.item_results:
+        item = cast(dict[str, Any], item_result.item)
+        output = item_result.output
+        if not isinstance(output, dict):
+            output = {"invalid": "The task returned no output.", "turns": []}
+        rows.append(
+            {
+                "item_id": item["metadata"]["item_id"],
+                "scenario": item["metadata"]["scenario"],
+                "trial": item["metadata"]["trial"],
+                "trace_url": langfuse.get_trace_url(trace_id=item_result.trace_id),
+                "invalid": output["invalid"],
+                "turns": output["turns"],
+                "scores": {
+                    e.name: {"value": e.value, "comment": e.comment or ""}
+                    for e in item_result.evaluations
+                },
+            }
+        )
+    # The Langfuse SDK leaves out an item run when its task raises an error.
+    done = {(row["item_id"], row["trial"]) for row in rows}
+    rows += [
+        {
+            "item_id": d["metadata"]["item_id"],
+            "scenario": d["metadata"]["scenario"],
+            "trial": d["metadata"]["trial"],
+            "trace_url": None,
+            "invalid": "The Langfuse SDK has no result for this item run.",
+            "turns": [],
+            "scores": {},
+        }
+        for d in data
+        if (d["metadata"]["item_id"], d["metadata"]["trial"]) not in done
+    ]
+
+    now = datetime.now()
+    commit = git("rev-parse", "--short", "HEAD")
+    facts = {
+        "Suite": args.suite,
+        "Date": now.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        "Dataset": f"{dataset_path.relative_to(ROOT)}, sha256 "
+        f"{hashlib.sha256(dataset_path.read_bytes()).hexdigest()[:12]}",
+        "Items": f"{len(items)}, of which "
+        f"{sum(not i['metadata'].get('reviewer') for i in items)} are not reviewed",
+        "Trials": args.trials,
+        "Agent model": LLM_MODEL,
+        "Judge model": "None. Phase 4 of evals/PLAN.md adds the judges.",
+        "Web search": "record: live Tavily"
+        if args.record_web
+        else "replay: recorded results",
+        "Git commit": commit
+        + (" with uncommitted changes" if git("status", "--porcelain") else ""),
+        "Langfuse experiment": result.experiment_url or "n/a",
+    }
+
+    baseline_path = EVALS_DIR / "baselines" / f"{args.suite}.json"
+    baseline = json.loads(baseline_path.read_text()) if baseline_path.exists() else None
+    metrics = report.compute_metrics(rows)
+    gates = report.check_gates(metrics, baseline)
+    missing_web = (
+        sorted(web_client.missing) if isinstance(web_client, web.ReplayClient) else []
+    )
+    report_path = EVALS_DIR / "reports" / f"{now:%Y%m%d-%H%M%S}-{args.suite}.md"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        report.render(
+            facts=facts,
+            metrics=metrics,
+            gates=gates,
+            rows=rows,
+            baseline=baseline,
+            missing_web=missing_web,
+        )
+    )
+    print(
+        report.summary(
+            facts=facts,
+            metrics=metrics,
+            gates=gates,
+            path=str(report_path.relative_to(ROOT)),
+        )
+    )
+
+    if isinstance(web_client, web.RecordingClient):
+        for path in web_client.save():
+            print(f"Recorded web results: {path.relative_to(ROOT)}")
+    if args.save_baseline:
+        if metrics["invalid_runs"]:
+            print("The baseline is not saved, because some item runs are invalid.")
+        else:
+            baseline_path.parent.mkdir(parents=True, exist_ok=True)
+            baseline_path.write_text(
+                json.dumps(report.baseline_data(metrics, facts), indent=2) + "\n"
+            )
+            print(f"Baseline saved: {baseline_path.relative_to(ROOT)}")
+    return report.exit_code(metrics, gates)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

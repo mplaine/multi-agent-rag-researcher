@@ -1,0 +1,284 @@
+import json
+from importlib import import_module
+from typing import Any
+
+import pytest
+from evals import e2e, report, web
+from evals.evaluators import code
+from langchain_core.messages import AIMessage
+from tests.test_llm import FakeChatModel
+
+from rag_researcher import llm
+from rag_researcher.agents import orchestrator
+from rag_researcher.evidence import ResearchEvidencePack
+from rag_researcher.memory import SessionContext
+
+EVIDENCE = {"class": "evidence_request"}
+CITATION = "[Gemma 3 Technical Report.pdf p.2]"
+
+
+def make_turn(**overrides: Any) -> dict[str, Any]:
+    turn: dict[str, Any] = {
+        "answer": f"Gemma 3 has a 128K context window {CITATION}.",
+        "verification": "",
+        "tool_calls": [
+            "call_retriever_agent",
+            "call_writer_agent",
+            "call_verifier_agent",
+        ],
+        "citations": [CITATION],
+        "urls": ["https://example.com/a"],
+        "latency_s": 10.0,
+        "usage": {"gpt-6-luna": {"input": 1000, "cached": 0, "output": 100}},
+    }
+    return turn | overrides
+
+
+def test_route_checks_follow_the_expected_class():
+    assert code.route_correct(make_turn(tool_calls=[]), {"class": "social"})[0]
+    assert not code.route_correct(make_turn(), {"class": "out_of_scope"})[0]
+    assert code.route_correct(make_turn(), EVIDENCE)[0]
+    follow_up = EVIDENCE | {"first_tool": "reuse_cached_evidence"}
+    assert not code.route_correct(make_turn(), follow_up)[0]
+
+
+def test_tool_order_needs_evidence_then_writer_then_verifier():
+    assert code.tool_order_valid(make_turn(), EVIDENCE) == (
+        True,
+        "call_retriever_agent -> call_writer_agent -> call_verifier_agent",
+    )
+    early_writer = make_turn(tool_calls=["call_writer_agent", "call_retriever_agent"])
+    assert code.tool_order_valid(early_writer, EVIDENCE)[0] is False  # type: ignore[index]
+    two_retrievals = make_turn(tool_calls=["call_retriever_agent"] * 2)
+    assert code.tool_order_valid(two_retrievals, EVIDENCE)[0] is False  # type: ignore[index]
+    assert code.tool_order_valid(make_turn(), {"class": "social"}) is None
+
+
+def test_refusal_must_be_the_fixed_sentence():
+    expected = {"class": "out_of_scope"}
+    exact = make_turn(answer=orchestrator.OUT_OF_SCOPE_REPLY)
+    assert code.refusal_exact(exact, expected)[0]  # type: ignore[index]
+    assert not code.refusal_exact(make_turn(answer="I can't."), expected)[0]  # type: ignore[index]
+
+
+def test_citations_must_come_from_the_evidence():
+    check = code.citations_from_evidence
+    assert check(make_turn(), EVIDENCE)[0]  # type: ignore[index]
+    rewritten = make_turn(answer="Context is 128K [*Gemma 3 Technical Report*, p. 2].")
+    assert not check(rewritten, EVIDENCE)[0]  # type: ignore[index]
+    two = make_turn(
+        answer="See [Gemma 3 Technical Report.pdf p.2; a.pdf p.1].",
+        citations=[CITATION, "[a.pdf p.1]"],
+    )
+    assert check(two, EVIDENCE)[0]  # type: ignore[index]
+    known_link = make_turn(answer="See [a source](https://example.com/a/).")
+    assert check(known_link, EVIDENCE)[0]  # type: ignore[index]
+    unknown_link = make_turn(answer="See [a source](https://other.example/b).")
+    assert not check(unknown_link, EVIDENCE)[0]  # type: ignore[index]
+
+
+def test_preamble_verification_and_step_limit():
+    assert not code.no_preamble(make_turn(answer="Here is the answer."), EVIDENCE)[0]  # type: ignore[index]
+    assert not code.no_preamble(make_turn(answer="It is 128K. More?"), EVIDENCE)[0]  # type: ignore[index]
+    assert code.final_is_verified(make_turn(), EVIDENCE) is None
+    verified = make_turn(verification="report", answer="report")
+    assert code.final_is_verified(verified, EVIDENCE)[0]  # type: ignore[index]
+    stopped = make_turn(answer=orchestrator.STEP_LIMIT_REPLY)
+    assert not code.completed(stopped, EVIDENCE)[0]
+
+
+def test_evaluators_skip_invalid_runs_and_checks_that_do_not_apply():
+    by_name = {evaluator.__name__: evaluator for evaluator in code.E2E_CHECKS}
+    output = {"invalid": None, "turns": [make_turn(tool_calls=[])]}
+
+    score = by_name["route_correct"](output=output, expected_output={"class": "social"})
+    assert score.value == 1  # type: ignore[union-attr]
+    assert by_name["refusal_exact"](output=output, expected_output=EVIDENCE) == []
+    invalid = {"invalid": "APIError: down", "turns": []}
+    assert by_name["completed"](output=invalid, expected_output=EVIDENCE) == []
+
+
+@pytest.fixture
+def fixtures_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "WEB_FIXTURES_DIR", tmp_path)
+    return tmp_path
+
+
+def test_replay_returns_the_recorded_results_of_the_item(fixtures_dir):
+    result = {"url": "https://example.com/a", "content": "text"}
+    fixture = {
+        "calls": [
+            {"query": "q1", "results": [result]},
+            {"query": "q2", "results": [result]},
+        ]
+    }
+    (fixtures_dir / "item-1.json").write_text(json.dumps(fixture))
+    client = web.ReplayClient()
+
+    web.current_item.set("item-1")
+    assert client.search(query="other words") == {"results": [result]}
+    web.current_item.set("item-2")
+    assert client.search(query="q1") == {"results": []}
+    assert client.missing == {"item-2"}
+
+
+def test_record_saves_the_calls_of_each_item(fixtures_dir):
+    class FakeTavily:
+        def search(self, **kwargs):
+            return {"results": [{"url": "https://example.com/" + kwargs["query"]}]}
+
+    client = web.RecordingClient(FakeTavily())
+    web.current_item.set("item-1")
+    client.search(query="a")
+
+    [path] = client.save()
+    saved = json.loads(path.read_text())
+    assert saved["item_id"] == "item-1"
+    assert saved["calls"] == [
+        {"query": "a", "results": [{"url": "https://example.com/a"}]}
+    ]
+
+
+def test_install_makes_web_search_use_the_replay_client(fixtures_dir, monkeypatch):
+    module = import_module("rag_researcher.retrieval.web_search")
+    # monkeypatch restores the real Tavily client after the test.
+    monkeypatch.setattr(module, "get_tavily_client", module.get_tavily_client)
+    client = web.install(record=False)
+
+    web.current_item.set("no-fixture")
+    assert module.web_search("query") == {"query": "query", "results": []}
+    assert isinstance(client, web.ReplayClient)
+    assert client.missing == {"no-fixture"}
+
+
+def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
+    pack = ResearchEvidencePack(
+        query="q",
+        route_used="documents",
+        summary="Found.",
+        document_evidence={"chunks": [{"citation": CITATION}]},
+    )
+    monkeypatch.setattr(orchestrator, "retriever_agent", lambda query, **kwargs: pack)
+    monkeypatch.setattr(orchestrator, "writer_agent", lambda **kwargs: "draft")
+    monkeypatch.setattr(orchestrator, "verifier_agent", lambda **kwargs: "verified")
+    monkeypatch.setattr(orchestrator, "save_evidence", lambda *args: None)
+    monkeypatch.setattr(orchestrator, "save_last_user_query", lambda *args: None)
+    monkeypatch.setattr(orchestrator, "get_session_context", lambda _: SessionContext())
+
+    def reply(**kwargs: Any) -> AIMessage:
+        return AIMessage(
+            content="",
+            usage_metadata={
+                "input_tokens": 100,
+                "output_tokens": 10,
+                "total_tokens": 110,
+            },
+            response_metadata={"model_name": "gpt-6-luna"},
+            **kwargs,
+        )
+
+    calls = ["call_retriever_agent", "call_writer_agent", "call_verifier_agent"]
+    replies = [
+        reply(
+            tool_calls=[
+                {"name": name, "args": {"query": "q"} if i == 0 else {}, "id": f"c{i}"}
+            ]
+        )
+        for i, name in enumerate(calls)
+    ]
+    model = FakeChatModel(messages=iter([*replies, reply()]))
+    monkeypatch.setattr(llm, "get_chat_model", lambda: model)
+
+    item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
+    output = e2e.run_item(item=item, collection_name="docs_test")
+
+    assert output["invalid"] is None
+    [turn] = output["turns"]
+    assert turn["tool_calls"] == calls
+    assert turn["answer"] == "verified"
+    assert turn["citations"] == [CITATION]
+    assert turn["usage"] == {"gpt-6-luna": {"input": 400, "cached": 0, "output": 40}}
+
+
+def make_row(item_id: str, trial: int, passed: bool = True, **overrides: Any) -> dict:
+    row = {
+        "item_id": item_id,
+        "scenario": "S1",
+        "trial": trial,
+        "trace_url": None,
+        "invalid": None,
+        "turns": [make_turn()],
+        "scores": {
+            "route_correct": {"value": 1, "comment": ""},
+            "no_preamble": {
+                "value": 1 if passed else 0,
+                "comment": "Starts with: Here",
+            },
+        },
+    }
+    return row | overrides
+
+
+def test_metrics_count_pass_rates_task_success_and_pass_k():
+    rows = [
+        make_row("a", 1),
+        make_row("a", 2, passed=False),
+        make_row("b", 1),
+        make_row("b", 2),
+    ]
+    metrics = report.compute_metrics(rows)
+
+    assert metrics["pass_rates"] == {"no_preamble": 0.75, "route_correct": 1.0}
+    assert metrics["task_success"] == 0.75
+    assert metrics["pass_k"] == 0.5
+    assert metrics["median_latency_s"] == 10.0
+    # 1000 input tokens and 100 output tokens cost $0.00015 at the gpt-6-luna prices.
+    assert metrics["mean_cost_per_turn"] == pytest.approx(0.00015)
+    assert metrics["total_cost"] == pytest.approx(0.0006)
+
+
+def test_gates_and_exit_codes():
+    metrics = report.compute_metrics([make_row("a", 1, passed=False)])
+    gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, None)}
+    assert gates["route_correct pass rate"] == report.PASS
+    assert gates["refusal_exact pass rate"] == report.NOT_CHECKED
+    assert gates["no_preamble pass rate"] == report.NOT_CHECKED
+    assert report.exit_code(metrics, report.check_gates(metrics, None)) == 0
+
+    baseline = {
+        "pass_rates": {"no_preamble": 1.0},
+        "mean_cost_per_turn": 0.0001,
+        "median_latency_s": 10.0,
+    }
+    gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, baseline)}
+    assert gates["no_preamble pass rate"] == report.FAIL
+    assert gates["Mean cost of a turn"] == report.FAIL
+    assert gates["Median latency of a turn"] == report.PASS
+    assert report.exit_code(metrics, report.check_gates(metrics, baseline)) == 1
+
+    invalid = report.compute_metrics([make_row("a", 1, invalid="APIError: down")])
+    assert report.exit_code(invalid, report.check_gates(invalid, None)) == 2
+
+
+def test_report_lists_failed_and_invalid_item_runs():
+    rows = [make_row("a", 1, passed=False), make_row("b", 1, invalid="APIError: down")]
+    metrics = report.compute_metrics(rows)
+    facts = {
+        "Suite": "e2e",
+        "Date": "2026-12-12 12:00 UTC",
+        "Langfuse experiment": "n/a",
+    }
+
+    text = report.render(
+        facts=facts,
+        metrics=metrics,
+        gates=report.check_gates(metrics, None),
+        rows=rows,
+        baseline=None,
+        missing_web=["s4-web-item"],
+    )
+
+    assert "| a | 1 | S1 | no_preamble | Starts with: Here | n/a |" in text
+    assert "| b | 1 | APIError: down | n/a |" in text
+    assert "no recorded results exist for them: s4-web-item" in text
+    assert "No baseline exists." in text

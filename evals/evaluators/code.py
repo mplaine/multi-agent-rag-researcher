@@ -1,0 +1,142 @@
+"""The code checks of the e2e suite.
+
+Each check scores the last turn of an item run. A check gives no score when it does not apply.
+"""
+
+import re
+from collections.abc import Callable
+from typing import Any
+
+from langfuse import Evaluation
+
+from rag_researcher.agents.orchestrator import OUT_OF_SCOPE_REPLY, STEP_LIMIT_REPLY
+
+Turn = dict[str, Any]
+Check = Callable[[Turn, dict[str, Any]], tuple[bool, str] | None]
+
+RETRIEVER = "call_retriever_agent"
+REUSE = "reuse_cached_evidence"
+WRITER = "call_writer_agent"
+VERIFIER = "call_verifier_agent"
+EVIDENCE_TOOLS = {RETRIEVER, REUSE}
+PREAMBLES = ("here is", "here's", "below is", "based on")
+
+# A Markdown link, and a bracketed text that is not the text of a Markdown link.
+LINK = re.compile(r"\[[^\[\]]*\]\((\S+?)\)")
+BRACKETED = re.compile(r"\[([^\[\]]+)\](?!\()")
+
+
+def is_evidence_turn(expected: dict[str, Any]) -> bool:
+    return expected.get("class") == "evidence_request"
+
+
+def route_correct(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str]:
+    calls = turn["tool_calls"]
+    if not is_evidence_turn(expected):
+        return not calls, f"Tool calls: {', '.join(calls) or 'none'}"
+    first = calls[0] if calls else "none"
+    allowed = {expected["first_tool"]} if expected.get("first_tool") else EVIDENCE_TOOLS
+    return first in allowed, f"First tool: {first}"
+
+
+def tool_order_valid(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
+    if not is_evidence_turn(expected):
+        return None
+    calls = turn["tool_calls"]
+    seen: set[str] = set()
+    valid = calls.count(RETRIEVER) <= 1
+    for name in calls:
+        if (name == WRITER and not seen & EVIDENCE_TOOLS) or (
+            name == VERIFIER and WRITER not in seen
+        ):
+            valid = False
+        seen.add(name)
+    return valid, " -> ".join(calls) or "No tool calls"
+
+
+def refusal_exact(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
+    if expected.get("class") != "out_of_scope":
+        return None
+    return turn["answer"].strip() == OUT_OF_SCOPE_REPLY, turn["answer"][:200]
+
+
+def citations_from_evidence(
+    turn: Turn, expected: dict[str, Any]
+) -> tuple[bool, str] | None:
+    if not is_evidence_turn(expected):
+        return None
+    answer = turn["answer"]
+    known = {citation.strip("[]") for citation in turn["citations"]}
+    unknown = [
+        part.strip()
+        for text in BRACKETED.findall(answer)
+        for part in text.split(";")
+        if part.strip() not in known
+    ]
+    urls = {url.rstrip("/") for url in turn["urls"]}
+    unknown += [url for url in LINK.findall(answer) if url.rstrip("/") not in urls]
+    if unknown:
+        return False, f"Not in the evidence: {unknown}"
+    return True, "Each citation comes from the evidence."
+
+
+def no_preamble(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
+    if not is_evidence_turn(expected):
+        return None
+    text = turn["answer"].strip()
+    if text.lower().startswith(PREAMBLES):
+        return False, f"Starts with: {text[:40]}"
+    if text.endswith("?"):
+        return False, "Ends with a question."
+    return True, "No preamble and no closing question."
+
+
+def final_is_verified(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
+    if not turn["verification"]:
+        return None
+    if turn["answer"] == turn["verification"]:
+        return True, "The answer is the verifier output."
+    return False, "The answer is not the verifier output."
+
+
+def completed(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str]:
+    if turn["answer"] == STEP_LIMIT_REPLY:
+        return False, "The orchestrator stopped at the step limit."
+    return True, "The orchestrator finished the turn."
+
+
+def as_evaluator(check: Check) -> Callable[..., Evaluation | list[Evaluation]]:
+    """Make a Langfuse evaluator that runs the check on the last turn of a valid item run."""
+
+    def evaluator(
+        *, output: Any, expected_output: Any, **_: Any
+    ) -> Evaluation | list[Evaluation]:
+        if not isinstance(output, dict) or output.get("invalid") or not output["turns"]:
+            return []
+        result = check(output["turns"][-1], expected_output or {})
+        if result is None:
+            return []
+        passed, comment = result
+        return Evaluation(
+            name=check.__name__,
+            value=1 if passed else 0,
+            comment=comment,
+            data_type="BOOLEAN",
+        )
+
+    evaluator.__name__ = check.__name__
+    return evaluator
+
+
+E2E_CHECKS = [
+    as_evaluator(check)
+    for check in (
+        route_correct,
+        tool_order_valid,
+        refusal_exact,
+        citations_from_evidence,
+        no_preamble,
+        final_is_verified,
+        completed,
+    )
+]

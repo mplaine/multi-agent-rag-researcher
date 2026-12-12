@@ -61,3 +61,7 @@ typeCheckingMode = "basic"
 # Pyright reads the packages from the uv environment.
 venvPath = "."
 venv = ".venv"
+
+[tool.pytest.ini_options]
+# The tests import the evals package from the project root.
+pythonpath = ["."]

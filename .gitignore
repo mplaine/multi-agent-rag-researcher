@@ -214,3 +214,6 @@ data/
 
 # Archify writes generated diagrams to this folder.
 .archify/
+
+# Eval run reports. Each run writes a new report.
+evals/reports/
