@@ -15,6 +15,7 @@ from rag_researcher.ui.handlers import (
 )
 
 CHATBOT_ELEM_ID = "chatbot"
+# Browsers do not run a script in a gr.HTML component, so launch() adds this script to the page head.
 CHATBOT_SCROLL_HEAD = f"""
 <script>
 (() => {{
@@ -73,7 +74,6 @@ CHATBOT_SCROLL_HEAD = f"""
 </script>
 """
 with gr.Blocks() as demo:
-    gr.HTML(CHATBOT_SCROLL_HEAD)
     gr.Markdown(
         "## Multi-Agent Research RAG\n"
         "Researches from the active documents and the internet when needed. "
@@ -127,7 +127,7 @@ def main() -> None:
     load_environment()
     try:
         # Gradio 6 takes the theme in launch(), not in the Blocks constructor.
-        demo.launch(theme=Soft())
+        demo.launch(theme=Soft(), head=CHATBOT_SCROLL_HEAD)
     finally:
         close_qdrant_client()
 
