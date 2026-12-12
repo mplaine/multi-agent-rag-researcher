@@ -11,7 +11,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = PROJECT_ROOT / ".env"
 DOCS_DIR = PROJECT_ROOT / "docs"
 
-DATA_DIR = PROJECT_ROOT / "data"
+# RAG_RESEARCHER_DATA_DIR moves the memory and the index to another folder, for example for an eval run.
+# Python reads this variable before the app loads .env, so set it in the shell.
+DATA_DIR = Path(os.environ.get("RAG_RESEARCHER_DATA_DIR") or PROJECT_ROOT / "data")
 MEMORY_DB_PATH = DATA_DIR / "memory.db"
 QDRANT_STORAGE_PATH = DATA_DIR / "qdrant_storage"
 
