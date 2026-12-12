@@ -234,6 +234,12 @@ The runner has these options:
 -   `--record-web --trials 1` calls Tavily and records new web results.
 -   `--save-baseline` saves the metrics as the baseline that later runs compare with.
 
+To upload the reviewed items to the Langfuse dataset `rag-researcher/e2e`, run this command:
+
+```bash
+uv run python -m evals.sync_datasets
+```
+
 The exit code is 0 when all gates pass, 1 when a gate fails and 2 when an item run is invalid. The runner keeps its memory and its index in `data/eval/`, so it can run while the UI runs.
 
 ## Development

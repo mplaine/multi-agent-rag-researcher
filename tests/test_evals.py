@@ -1,11 +1,13 @@
 import json
 from importlib import import_module
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from evals import e2e, report, web
+from evals import e2e, report, sync_datasets, web
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
+from langfuse.api import DatasetStatus, NotFoundError
 from tests.test_llm import FakeChatModel
 
 from rag_researcher import llm
@@ -294,3 +296,58 @@ def test_report_lists_failed_and_invalid_item_runs():
     assert "| b | 1 | APIError: down | n/a |" in text
     assert "no recorded results exist for them: s4-web-item" in text
     assert "No baseline exists." in text
+
+
+class FakeLangfuse:
+    def __init__(self, existing: list[Any] | None) -> None:
+        self.existing = existing
+        self.created: list[str] = []
+        self.items: dict[str, dict[str, Any]] = {}
+
+    def get_dataset(self, name: str) -> Any:
+        if self.existing is None:
+            raise NotFoundError(body=None)
+        return SimpleNamespace(items=self.existing)
+
+    def create_dataset(self, *, name: str, **_: Any) -> None:
+        self.created.append(name)
+
+    def create_dataset_item(self, *, id: str, **fields: Any) -> None:
+        self.items[id] = fields
+
+
+def test_sync_uploads_reviewed_items_and_archives_the_rest(monkeypatch):
+    items = [
+        {
+            "input": ["q"],
+            "expected_output": {},
+            "metadata": {"item_id": "a", "reviewer": "Owner"},
+        },
+        {
+            "input": ["q"],
+            "expected_output": {},
+            "metadata": {"item_id": "b", "reviewer": None},
+        },
+    ]
+    monkeypatch.setattr(sync_datasets, "load_items", lambda suite, ids: (None, items))
+    gone = SimpleNamespace(
+        id="e2e-old", status="ACTIVE", input=["q"], expected_output={}, metadata={}
+    )
+    client = FakeLangfuse(existing=[gone])
+
+    summary = sync_datasets.sync_suite(client, "e2e")
+
+    assert (
+        summary
+        == "rag-researcher/e2e: 1 items uploaded, 1 items archived, 1 draft items skipped."
+    )
+    assert client.items["e2e-a"]["status"] == DatasetStatus.ACTIVE
+    assert client.items["e2e-old"]["status"] == DatasetStatus.ARCHIVED
+    assert "e2e-b" not in client.items
+
+
+def test_sync_creates_a_missing_dataset(monkeypatch):
+    monkeypatch.setattr(sync_datasets, "load_items", lambda suite, ids: (None, []))
+    client = FakeLangfuse(existing=None)
+    sync_datasets.sync_suite(client, "e2e")
+    assert client.created == ["rag-researcher/e2e"]
