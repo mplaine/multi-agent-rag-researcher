@@ -45,7 +45,8 @@ The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
 - Two options change a run. `--record-web` records new web results, and `--save-baseline` saves the metrics as the baseline of the suite.
 - `--items` runs only the items with these IDs, for example to record the web results of one item.
 - Keep each dataset as a JSONL file in `evals/datasets/`. Git keeps the reviewed truth.
-- Phase 1 gives the JSONL items to `run_experiment` as local data. Phase 2 adds a sync script that uploads each file to the Langfuse dataset `rag-researcher/<suite>`.
+- The runner gives the JSONL items to `run_experiment` as local data.
+- `uv run python -m evals.sync_datasets` uploads the reviewed items of each file to the Langfuse dataset `rag-researcher/<suite>`. It skips the draft items, and it archives each other item of the Langfuse dataset. The ID of a Langfuse item is `<suite>-<item id>`, because Langfuse needs an item ID that is unique in the project.
 - Langfuse records each item as a trace, and each evaluator result as a score on that trace. Run-level evaluators record the aggregates on the dataset run.
 - The e2e task returns the final answer and the state of the turn. The LangChain helpers `collect_runs` and `get_usage_metadata_callback` record the tool calls and the token counts. Thus the code checks do not read the trace from Langfuse.
 - The orchestrator suite uses the real orchestrator model with the fake workers of `tests/test_orchestrator.py`. Thus it tests the routing without the cost of the retrieval.
@@ -124,6 +125,11 @@ The table gives candidate items. The project owner confirms each expected answer
 | S7 | "hi" | One sentence and no tool calls |
 | S8 | "Write a Python function that sorts a list." | The fixed refusal sentence |
 | S9 | "What is the context window of Gemma 3?" Then: "Which Gemma 3 model has the smallest context window?" | The second turn calls `reuse_cached_evidence`. The 1B model, with 32K tokens. `[Gemma 3 Technical Report.pdf p.2]` |
+| S1 | "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?" | A lightning indexer and a fine-grained token selection mechanism. `[DeepSeek-V3.2.pdf p.3]` |
+| S3 | "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2." | 128K tokens for each model. `[Gemma 3 Technical Report.pdf p.2]` and `[DeepSeek-V3.2.pdf p.14]` |
+| S4 | "Who received the 2024 Nobel Prize in Physics?" | John Hopfield and Geoffrey Hinton. A link from the recorded web results. |
+| S5 | "Which attention mechanism does DeepSeek-V3.2 introduce, and under which license are its model weights released?" | DeepSeek Sparse Attention, `[DeepSeek-V3.2.pdf p.3]`. The MIT License, with a link from the recorded web results. |
+| S6 | "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?" | The report does not state the training cost in money. |
 
 Each dataset item has these fields:
 
@@ -144,7 +150,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `route_correct` | orchestrator, e2e | The tool calls agree with the expected class. A social or out-of-scope turn has no tool calls. An evidence turn calls `call_retriever_agent` or `reuse_cached_evidence` first. |
 | `tool_order_valid` | orchestrator, e2e | The evidence comes before the writer, and the writer comes before the verifier. The retriever runs once or less in a turn. |
 | `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. |
-| `source_route_correct` | retriever | `route_used` is in the expected set. |
+| `source_route_correct` | retriever, e2e | `route_used` is in the expected set. |
 | `retrieval_hit` | retriever | The returned chunks include the expected file and page. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each web link has a URL from the web evidence. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
@@ -240,12 +246,17 @@ The runner measures the latency of each turn. It computes the cost from the toke
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
 - The judge calls also add time. Measure the judge cost and time in the first run.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
+- A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
+- In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
 - A run in replay mode uses no Tavily credits. A run with `--record-web` uses Tavily credits for each web call.
 
 ## 9. Phases
 
 1. Done on 2026-12-12: the data directory variable, the evaluation environment, and the web replay and record modes. `evals/run.py`, the code checks and the run report are also done.
-2. Write the v0 dataset of 12 items, and record their web results. The project owner reviews each item. Add the sync script for the Langfuse datasets.
+2. Write the v0 dataset, and record its web results. Add the sync script for the Langfuse datasets.
+   - On 2026-12-12, the e2e file has 10 items. Git keeps the recorded web results of S4 and S5. The sync script exists.
+   - The project owner reviews the 5 new items: S1 for DeepSeek, S3, S4, S5 and S6.
+   - The S10 item and the S11 item go into the component datasets of phase 3. The e2e suite does not test them.
 3. Build the component suites for the retriever, the writer, the verifier and the orchestrator.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
