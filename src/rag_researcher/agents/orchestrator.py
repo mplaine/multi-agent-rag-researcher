@@ -39,8 +39,14 @@ relevant information is already available, or retrieve evidence first and then
 proceed to writing and verification.
 """
 
+# The fixed replies. The evals compare the answers with these strings.
+OUT_OF_SCOPE_REPLY = "I'm a research assistant focused on answering questions about the active documents and on researching the web when needed."
+STEP_LIMIT_REPLY = (
+    "Stopped because the maximum number of orchestration steps was reached."
+)
+
 # Instructions guiding the LLM's behavior in Orchestrator
-ORCHESTRATOR_INSTRUCTIONS = """
+ORCHESTRATOR_INSTRUCTIONS = f"""
     You coordinate three worker agents: retriever, writer, and verifier.
 
     Classify each user turn as one of:
@@ -59,7 +65,7 @@ ORCHESTRATOR_INSTRUCTIONS = """
     Rules:
     - If social, reply naturally in one short sentence and do not call any tools.
     - If out_of_scope, do not answer the request and do not call any tools.
-    - For out_of_scope, reply briefly: "I'm a research assistant focused on answering questions about the active documents and on researching the web when needed."
+    - For out_of_scope, reply briefly: "{OUT_OF_SCOPE_REPLY}"
     - Treat factual questions about named topics, concepts, models, products, papers, or companies as evidence_request.
     - If a question could plausibly be answered from the active PDFs or from web research, prefer evidence_request over out_of_scope.
     - Only use call_retriever_agent for evidence_request turns.
@@ -254,7 +260,7 @@ def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
     if reply is not None:
         save_last_user_query(state.session_id, state.user_query)
         return reply or "I couldn't find enough evidence to answer that."
-    return "Stopped because the maximum number of orchestration steps was reached."
+    return STEP_LIMIT_REPLY
 
 
 # Each call is one Langfuse trace. The session id groups the traces of one chat.
