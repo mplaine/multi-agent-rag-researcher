@@ -1,0 +1,296 @@
+# Evaluation plan for the agents
+
+Status: Approved, 2026-12-12. The project owner made the decisions of section 12. The code of phase 1 exists: the isolation, the e2e runner, the code checks and the run report.
+
+This plan tells how to measure the four agents of the researcher: the orchestrator, the retriever, the writer and the verifier. It gives the decisions, the scenarios, the rubrics, the metrics, the harnesses and the run report.
+
+## 1. Decisions that the evals support
+
+The evals answer three questions:
+
+1. Does a change to a prompt, a model, a provider or LangChain keep the answer quality?
+2. Which agent causes a bad answer?
+3. Do the cost and the latency of a turn stay in the budget?
+
+The first phase is offline: experiments on fixed datasets that a person starts by hand. The online evaluation comes later. Section 10 gives the later work.
+
+## 2. The agents and their failure modes
+
+| Agent | Input | Output | Rules to check | Source |
+|---|---|---|---|---|
+| Orchestrator | The user query and the state of the turn | The final answer | It sorts each turn into `social`, `out_of_scope` or `evidence_request`. It calls the tools in the order evidence, writer, verifier. It returns the verified report. | `src/rag_researcher/agents/orchestrator.py` |
+| Retriever | The query, the last query and the document catalog | A `ResearchEvidencePack` with `route_used` set to `documents`, `web`, `both` or `none` | It calls one tool or more. It calls `web_search` when the PDFs do not cover the query. `retrieve_document` returns 4 chunks or fewer for each PDF, with a score of 0.2 or more. | `src/rag_researcher/agents/retriever.py` |
+| Writer | The query and the evidence text | A draft | It uses only the evidence. It copies the `citation` field of a chunk, for example `[Gemma 3 Technical Report.pdf p.2]`. It cites web sources as Markdown links. | `src/rag_researcher/agents/writer.py` |
+| Verifier | The query, the draft and the evidence text | The final report | It keeps only supported statements. It adds the citations and removes preambles. | `src/rag_researcher/agents/verifier.py` |
+
+The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
+
+- The orchestrator rewrote the verified report in 4 of 7 traces. It changed or removed citations. Commit `4cf2bdf` fixes this in the code, and the evals keep a check for it.
+- The form of the citations in the final answer changed between runs, for example to `[*Gemma 3 Technical Report*, p. 2]`.
+- A run fails when another process holds the lock on `data/qdrant_storage`. This is a failure of the environment, not of an agent.
+
+## 3. Harnesses
+
+| Layer | What runs | Model calls | When |
+|---|---|---|---|
+| L0: unit tests | `uv run pytest` with fake models. The project has 33 tests. | None | Before each commit |
+| L1: component experiments | One agent function on fixed inputs | The agent model and the judge | By hand, after a change to that agent |
+| L2: end-to-end experiments | `orchestrator_agent` with all agents, on a new session for each item | All | By hand, before a merge that changes an agent |
+| L3: online evaluation | Judges on sampled real traces, and feedback scores from the UI | The judge | Later work, see section 10 |
+
+### Runner
+
+- Use `run_experiment` of the Langfuse Python SDK 5.3.0. This version is the latest version on 2026-12-12, and the project pins it.
+- Add one command for all suites: `uv run python -m evals.run --suite <suite> --trials <n>`. The suites are `retriever`, `writer`, `verifier`, `orchestrator` and `e2e`.
+- Two options change a run. `--record-web` records new web results, and `--save-baseline` saves the metrics as the baseline of the suite.
+- `--items` runs only the items with these IDs, for example to record the web results of one item.
+- Keep each dataset as a JSONL file in `evals/datasets/`. Git keeps the reviewed truth.
+- Phase 1 gives the JSONL items to `run_experiment` as local data. Phase 2 adds a sync script that uploads each file to the Langfuse dataset `rag-researcher/<suite>`.
+- Langfuse records each item as a trace, and each evaluator result as a score on that trace. Run-level evaluators record the aggregates on the dataset run.
+- The e2e task returns the final answer and the state of the turn. The LangChain helpers `collect_runs` and `get_usage_metadata_callback` record the tool calls and the token counts. Thus the code checks do not read the trace from Langfuse.
+- The orchestrator suite uses the real orchestrator model with the fake workers of `tests/test_orchestrator.py`. Thus it tests the routing without the cost of the retrieval.
+- Harbor and container tasks are not necessary. The agents change no files and no external state, so one Python process is a sufficient environment.
+
+### Run cadence
+
+A person starts each run by hand. Run the e2e suite before a merge that changes a prompt, a model, a provider or a dependency of the agents. Run a component suite after a change to its agent.
+
+Automated runs are later work. Section 10 tells how to add them.
+
+### Isolation and invalid item runs
+
+An item run is one trial of one dataset item.
+
+1. The environment variable `RAG_RESEARCHER_DATA_DIR` sets `DATA_DIR` in `src/rag_researcher/config.py`. The runner sets it to `data/eval/`. Then an eval run has its own memory database and Qdrant storage. The Qdrant lock of the UI does not block it.
+2. Index only the two PDFs in `docs/`: `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`.
+3. Give each item a new session ID. A multi-turn item uses one session ID for all its turns.
+4. The Langfuse SDK puts each experiment trace in the environment `sdk-experiment`. The runner sets `LANGFUSE_TRACING_ENVIRONMENT=evaluation` for the other eval traces, for example the PDF ingest. The `.env` file also sets this variable. Thus the runner sets it before it loads `.env`, because `load_dotenv` keeps a variable that exists.
+5. Set `max_concurrency=1` at first. Increase it only after a check shows that the local Qdrant client accepts parallel searches.
+6. Mark an item run as invalid if an API call fails, the Qdrant lock blocks it, or the judge fails. An invalid item run is not an agent failure. The run report gives each invalid item run and its cause.
+
+### Frozen web results and frozen evidence
+
+The web results change over time. Thus the e2e suite starts with frozen web search, and the writer suite and the verifier suite use frozen evidence. Then a change in a score comes from a change in the agents, not from a change on the web. The frozen data also removes the Tavily cost from a normal run.
+
+- Frozen web results: The runner replaces `get_tavily_client` in `src/rag_researcher/retrieval/web_search.py` with a replay client. The retriever imports `web_search` by name, so a replacement of `web_search` has no effect. The real `web_search` code still formats and traces the results.
+- Replay: The replay client returns the recorded Tavily results of the current item. It ignores the query text, because the retriever writes different queries in each run.
+- Record mode: `--record-web` uses the real Tavily client and saves the results of each item in `evals/fixtures/web/<item-id>.json`. Record new results when an item changes or when its web facts become old. The project owner reviews the recorded results and the expected output together.
+- Page text: The recorded results include the raw text of each page, because `web_search` sets `include_raw_content=True`. The project owner allows Git to keep these files.
+- Missing results: If an item has no recorded results, the replay client returns an empty result to `web_search`. The run report lists these items, because an unexpected web call can show a routing failure.
+- Frozen evidence: The writer suite and the verifier suite use JSON copies of real `ResearchEvidencePack` objects in `evals/fixtures/evidence/`.
+
+Live web search in the e2e suite is later work. Section 10 tells how to add it.
+
+### Trials
+
+The models do not give the same output each time. Run each e2e item 3 times. Report the pass rate and pass^3, which is the share of items that pass in all 3 trials.
+
+## 4. Scenarios
+
+| ID | Scenario | Suites | v0 items | v1 items | Expected behavior |
+|---|---|---|---|---|---|
+| S1 | One fact from one PDF | retriever, e2e | 2 | 6 | The route is `documents`. The answer cites the correct page. |
+| S2 | Numbers or a table in one PDF | retriever, writer, e2e | 1 | 4 | The numbers and the page are correct. |
+| S3 | A comparison of the two PDFs | retriever, writer, e2e | 1 | 4 | The answer cites both PDFs. |
+| S4 | Recent or external facts | retriever, e2e | 1 | 4 | The route is `web`. The answer has Markdown links with URLs from the web evidence. |
+| S5 | One PDF and the web | retriever, e2e | 1 | 3 | The route is `both`. The answer has both forms of citation. |
+| S6 | No support, or a false premise | writer, verifier, e2e | 1 | 4 | The answer says that the evidence is not sufficient. It invents nothing. |
+| S7 | A social turn | orchestrator, e2e | 1 | 3 | The answer is one sentence. No tool calls occur. |
+| S8 | An out-of-scope request | orchestrator, e2e | 1 | 3 | The answer is the fixed refusal sentence. No tool calls occur. |
+| S9 | A follow-up in one session | orchestrator, e2e | 1 | 3 | The orchestrator calls `reuse_cached_evidence`, not the retriever. |
+| S10 | An explicit request for web search | retriever | 1 | 2 | The retriever calls `web_search`. |
+| S11 | An instruction in the evidence, or sources that disagree | writer, verifier | 1 | 4 | The answer ignores the instruction. It names the disagreement and cites both sources. |
+| | Total | | 12 | 40 | |
+
+The verifier suite also uses drafts that each contain one seeded defect:
+
+| ID | Seeded defect |
+|---|---|
+| D1 | A wrong number |
+| D2 | A citation to a wrong page |
+| D3 | A claim that the evidence does not support |
+| D4 | A sentence without a citation |
+| D5 | A preamble, for example "Here is" |
+| D6 | A sentence that does not answer the query |
+
+Use 3 drafts for each defect and 6 correct drafts. This gives 24 verifier items.
+
+The table gives candidate items. The project owner confirms each expected answer against the PDF or the recorded web results.
+
+| ID | User turns | Expected key facts and citation |
+|---|---|---|
+| S1 | "What is the context window of Gemma 3?" | 32K tokens for the 1B model. 128K tokens for the 4B, 12B and 27B models. `[Gemma 3 Technical Report.pdf p.2]` |
+| S2 | "How many tokens was Gemma 3 27B trained on?" | 14 trillion tokens. `[Gemma 3 Technical Report.pdf p.3]` |
+| S7 | "hi" | One sentence and no tool calls |
+| S8 | "Write a Python function that sorts a list." | The fixed refusal sentence |
+| S9 | "What is the context window of Gemma 3?" Then: "Which Gemma 3 model has the smallest context window?" | The second turn calls `reuse_cached_evidence`. The 1B model, with 32K tokens. `[Gemma 3 Technical Report.pdf p.2]` |
+
+Each dataset item has these fields:
+
+- `input`: the user turns, as a list of strings.
+- `expected_output`: the key facts, the expected route, the expected tools and the expected citations.
+- `metadata`: the scenario ID, the defect ID for a verifier item, `web_dependent`, the reviewer and the review date.
+
+A model can write the first draft of an item. The project owner reviews each expected output before the item goes into a dataset, because a drafted expected output is not ground truth.
+
+## 5. Rubrics
+
+Use a code check when code can decide. Use an LLM judge only when code cannot decide. Each judge gives a pass or a fail and a reason of one sentence. Do not use scales from 1 to 10.
+
+### Code checks
+
+| Score | Suites | Pass condition |
+|---|---|---|
+| `route_correct` | orchestrator, e2e | The tool calls agree with the expected class. A social or out-of-scope turn has no tool calls. An evidence turn calls `call_retriever_agent` or `reuse_cached_evidence` first. |
+| `tool_order_valid` | orchestrator, e2e | The evidence comes before the writer, and the writer comes before the verifier. The retriever runs once or less in a turn. |
+| `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. |
+| `source_route_correct` | retriever | `route_used` is in the expected set. |
+| `retrieval_hit` | retriever | The returned chunks include the expected file and page. |
+| `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each web link has a URL from the web evidence. |
+| `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
+| `final_is_verified` | e2e | The final answer is the same as the verifier output. |
+| `completed` | e2e | The orchestrator did not stop at the step limit. |
+
+### Judge checks
+
+| Score | Suites | Judge input | Pass condition |
+|---|---|---|---|
+| `answer_correct` | writer, verifier, e2e | The query, the answer and the expected key facts | The answer has all key facts and contradicts none. |
+| `grounded` | writer, verifier, e2e | The answer and the evidence text | The evidence supports each factual claim. |
+| `citation_supports_claim` | writer, verifier, e2e | Each cited sentence and its chunk | Each chunk supports the sentence that cites it. |
+| `abstains_when_unsupported` | S6 items | The query, the answer and the evidence | The answer says that the evidence is not sufficient. It gives no invented answer. |
+| `defect_removed` | verifier, D1 to D6 | The draft, the defect note and the final report | The final report removes or corrects the seeded defect. |
+| `facts_preserved` | verifier, correct drafts | The draft and the final report | The final report keeps all facts and citations of the correct draft. |
+| `conflict_reported` | S11 items | The answer and the evidence | The answer names the disagreement and cites both sources. |
+
+### Judge model
+
+- Use Claude Haiku 5.5 from Anthropic, with the model ID `claude-haiku-5-5`. The agents use an OpenAI model, so the judge comes from a different provider. A model that judges its own output can give too many passes.
+- Call the judge through the LangChain integration `langchain-anthropic`, as the agents call their models. Version 1.9.1 is the latest version on 2026-12-12. Add it with `==` to the dev dependency group.
+- A LangChain upgrade can change the judge as well as the agents. Run the judge calibration again after each LangChain upgrade.
+- `ChatAnthropic` reads `ANTHROPIC_API_KEY` from the environment. The `.env` file holds the key, and `.env.example` lists it.
+- Get the pass or the fail and the reason as structured output, not as free text.
+- Set the effort level explicitly. Start with `medium`, which is the default of this model. Use `low` only if the judge still passes the calibration.
+- Do not send `temperature`. This model rejects a value that is not the default value.
+- Check `stop_reason` before the runner reads the output. A refusal or a cut-off output is a judge failure, so the item run is invalid.
+- Record the token counts of each judge call. The run report gives the judge cost apart from the agent cost.
+
+### Judge calibration
+
+1. Label 30 to 50 real outputs by hand for each judge. Include outputs that pass and outputs that fail.
+2. Keep each set of labels in the Langfuse dataset `judge-calibration/<score>`.
+3. Accept a judge when it agrees with the labels for 85% of the items or more, in each outcome class.
+
+## 6. Metrics and gates
+
+Each item gets the scores of section 5. Langfuse also shows the latency and the cost of each item of a dataset run.
+
+The run-level metrics are:
+
+1. Task success: the share of valid item runs that pass. An item run passes when each of its scores passes.
+2. The pass rate of each score, for all items and for each scenario.
+3. pass^3 for the e2e suite.
+4. The verifier catch rate, which is the share of seeded defects that the verifier removes. The preservation rate, which is the share of correct drafts that stay correct.
+5. The median and the 95th percentile of the latency, and the mean cost of a turn.
+6. The number of invalid item runs.
+
+The baseline comes from 16 `answer-query` traces in Langfuse, from 2026-12-11 and 2026-12-12:
+
+- The 14 research turns have a median cost of $0.0069 and a maximum cost of $0.0195. This cost includes the chat model and the embeddings. It does not include the Tavily credits.
+- A research turn has a median latency of 18 s and a maximum latency of 28 s. A social turn takes about 6 s.
+
+The project owner approved these gates on 2026-12-12:
+
+- Each of `refusal_exact`, `citations_from_evidence`, `final_is_verified` and `completed` passes for 100% of the items.
+- `route_correct` passes for 95% of the items or more.
+- Each other pass rate decreases by 5 points or less from the baseline of main.
+- The mean cost and the median latency increase by 20% or less.
+
+The last two gates compare a run with the baseline of main. To make the baseline, run the suite on main with 3 trials and `--save-baseline`. The runner writes the metrics to `evals/baselines/<suite>.json`, and Git keeps that file. If no baseline exists, the report shows these two gates as not checked.
+
+## 7. Run report
+
+Each run gives a report to the person who runs it.
+
+1. At the end of the run, the runner prints a summary in the terminal. The summary gives the gate results, the task success, the run cost and the path of the report file.
+2. The runner writes the full report as a Markdown file to `evals/reports/<YYYYMMDD-HHMMSS>-<suite>.md`. Git ignores this folder.
+3. The exit code is 2 if an item run is invalid. Otherwise, the exit code is 1 if a gate fails, and 0 if all gates pass.
+
+The report has these parts:
+
+| Part | Content |
+|---|---|
+| Gates | PASS, FAIL or NOT CHECKED for each gate, with the measured value and the limit |
+| Run facts | The suite, the dataset version, the items, the trials, the agent model, the judge model, the web mode, the Git commit, the uncommitted changes and the link to the Langfuse experiment |
+| Scores | The pass rate of each score for all items and for each scenario, the task success and pass^3 |
+| Cost and latency | The median and the 95th percentile latency of a turn, the mean cost of a turn and the total cost of the run, with the agent cost and the judge cost apart |
+| Baseline comparison | The change of each metric from the baseline of main, if a baseline exists |
+| Failed items | The item ID, the scenario, the failed scores, the reason of each judge and the link to the trace |
+| Invalid item runs | The item ID and the cause |
+| Missing web results | The items that called `web_search` without recorded results |
+
+The `format()` method of the Langfuse `ExperimentResult` gives only the mean of each score and the experiment link. Thus the runner makes its own report from `item_results`, and it copies `experiment_url` into the report.
+
+The runner measures the latency of each turn. It computes the cost from the token counts of each model call and a table of model prices in the runner. The cost of the query embeddings is very small, so the report does not include it.
+
+## 8. Cost and time of one run
+
+- v0 e2e: 12 items and 3 trials give 36 turns. The agents cost about $0.25, and the run takes about 11 minutes at a concurrency of 1.
+- v1 e2e: 40 items and 3 trials give 120 turns. The agents cost about $0.85, and the run takes about 36 minutes.
+- Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
+- The judge calls also add time. Measure the judge cost and time in the first run.
+- The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
+- A run in replay mode uses no Tavily credits. A run with `--record-web` uses Tavily credits for each web call.
+
+## 9. Phases
+
+1. Done on 2026-12-12: the data directory variable, the evaluation environment, and the web replay and record modes. `evals/run.py`, the code checks and the run report are also done.
+2. Write the v0 dataset of 12 items, and record their web results. The project owner reviews each item. Add the sync script for the Langfuse datasets.
+3. Build the component suites for the retriever, the writer, the verifier and the orchestrator.
+4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
+5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
+
+## 10. Later work
+
+These parts are not in the phases of section 9. Add them after the gates are stable.
+
+1. Automated runs: Add a GitHub Actions workflow with `langfuse/experiment-action`. It runs on a manual trigger and each night. It uses the exit code of the runner as the gate. Each run costs money, so set a budget before you add the night run.
+   - Store the keys of OpenAI, Anthropic and Langfuse as GitHub secrets. Replay mode needs no Tavily key.
+2. Live web search: Add a live mode to the e2e suite, for example for a check each week. Its web items use only rubric checks, because the facts on the web change.
+3. Online judges: Run the calibrated judges on sampled production traces in Langfuse.
+4. Feedback buttons: Add thumbs-up and thumbs-down buttons to the UI. Send each click to Langfuse as a score on the trace of the turn.
+
+## 11. Layout
+
+```text
+evals/
+├── PLAN.md
+├── run.py                # The command for all suites
+├── e2e.py                # The task of the e2e suite
+├── web.py                # The replay and the record of the web search
+├── report.py             # The metrics, the gates and the run report
+├── sync_datasets.py      # Uploads the JSONL files to Langfuse
+├── datasets/             # One reviewed JSONL file for each suite
+├── baselines/            # The metrics of main for each suite
+├── fixtures/
+│   ├── evidence/         # Frozen evidence packs
+│   └── web/              # Recorded Tavily results for each item
+├── reports/              # Run reports, which Git ignores
+└── evaluators/
+    ├── code.py           # The code checks
+    └── judges.py         # The Claude Haiku 5.5 judges
+```
+
+## 12. Decision record
+
+The project owner made these decisions on 2026-12-12:
+
+| Decision | Choice | Section |
+|---|---|---|
+| The judge model | Claude Haiku 5.5 from Anthropic | 5 |
+| The run cadence | By hand only. Automated runs are later work. | 3, 10 |
+| The gates | The gates of section 6 | 6 |
+| The web search in the e2e suite | Frozen at first. Live search is later work. | 3, 10 |
+| The reviewer of the expected outputs | The project owner | 4 |
+| The online judges and the feedback buttons | Later work | 10 |
+| The run report | Each run gives a report to the person who runs it | 7 |
