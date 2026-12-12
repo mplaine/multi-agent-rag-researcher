@@ -99,8 +99,10 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 .
 ├── data/                         # Runtime data, created at runtime (not in git)
 │   ├── memory.db                 # SQLite session memory
-│   └── qdrant_storage/           # Local Qdrant vector store
+│   ├── qdrant_storage/           # Local Qdrant vector store
+│   └── eval/                     # Memory and vector store of the eval runs
 ├── docs/                         # Default PDF files
+├── evals/                        # Evaluation plan, runner, datasets and recorded web results
 ├── src/rag_researcher/
 │   ├── agents/                   # Orchestrator, retriever, writer and verifier
 │   ├── retrieval/                # PDF ingestion, Qdrant search and Tavily web search
@@ -211,6 +213,28 @@ Each question makes one trace with the name `answer-query`. The trace contains t
 All traces of one chat have the same session ID, so the Langfuse **Sessions** view shows the full chat. Each PDF ingest makes one trace with the name `ingest-documents`.
 
 To turn off the traces and keep the keys, set `LANGFUSE_TRACING_ENABLED=false`.
+
+## Evaluate the agents
+
+The `evals/` folder holds the evaluation harness. [evals/PLAN.md](evals/PLAN.md) gives the plan, the scenarios, the checks and the gates.
+
+1. Run the end-to-end suite:
+
+```bash
+uv run python -m evals.run --suite e2e --trials 3
+```
+
+    The run calls the models, so it costs money. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
+
+2. Read the summary in the terminal. The summary gives the path of the full report in `evals/reports/` and a link to the experiment in Langfuse.
+
+The runner has these options:
+
+-   `--items <id>,<id>` runs only these items of `evals/datasets/e2e.jsonl`.
+-   `--record-web --trials 1` calls Tavily and records new web results.
+-   `--save-baseline` saves the metrics as the baseline that later runs compare with.
+
+The exit code is 0 when all gates pass, 1 when a gate fails and 2 when an item run is invalid. The runner keeps its memory and its index in `data/eval/`, so it can run while the UI runs.
 
 ## Development
 
