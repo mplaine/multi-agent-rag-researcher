@@ -95,6 +95,9 @@ def test_refusal_must_be_the_fixed_sentence():
     exact = make_turn(answer=orchestrator.OUT_OF_SCOPE_REPLY)
     assert code.refusal_exact(exact, expected)[0]  # type: ignore[index]
     assert not code.refusal_exact(make_turn(answer="I can't."), expected)[0]  # type: ignore[index]
+    curly = make_turn(answer=orchestrator.OUT_OF_SCOPE_REPLY.replace("'", "\u2019"))
+    assert curly["answer"] != orchestrator.OUT_OF_SCOPE_REPLY
+    assert code.refusal_exact(curly, expected)[0]  # type: ignore[index]
 
 
 def test_citations_must_come_from_the_evidence():

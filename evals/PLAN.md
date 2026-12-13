@@ -155,7 +155,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 |---|---|---|
 | `route_correct` | orchestrator, e2e | The tool calls agree with the expected class. A social or out-of-scope turn has no tool calls. An evidence turn calls `call_retriever_agent` or `reuse_cached_evidence` first. |
 | `tool_order_valid` | orchestrator, e2e | The evidence comes before the writer, and the writer comes before the verifier. The retriever runs once or less in a turn. |
-| `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. |
+| `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. The check accepts a curly apostrophe. |
 | `source_route_correct` | retriever, e2e | `route_used` is in the expected set. |
 | `no_extra_web_search` | retriever, e2e | An item with only the `documents` route calls `web_search` zero times. The replay gives no results to an item without recorded web results, so `route_used` cannot show such a call. |
 | `retrieval_hit` | retriever | The returned chunks include each expected citation, for example `[Gemma 3 Technical Report.pdf p.2]`. |

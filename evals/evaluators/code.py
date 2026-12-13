@@ -108,7 +108,9 @@ def retrieval_hit(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | No
 def refusal_exact(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
     if expected.get("class") != "out_of_scope":
         return None
-    return turn["answer"].strip() == OUT_OF_SCOPE_REPLY, turn["answer"][:200]
+    # The model sometimes writes a curly apostrophe. The reader sees the same sentence.
+    answer = turn["answer"].strip().replace("\u2019", "'")
+    return answer == OUT_OF_SCOPE_REPLY, turn["answer"][:200]
 
 
 def citations_from_evidence(
