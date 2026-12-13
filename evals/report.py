@@ -105,7 +105,10 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "invalid_runs": len(rows) - len(valid),
         "trials": max((row["trial"] for row in rows), default=0),
         "scores": scores,
-        "scenarios": sorted({row["scenario"] for row in rows}),
+        # Sort by the number, so that S10 comes after S9.
+        "scenarios": sorted(
+            {row["scenario"] for row in rows}, key=lambda s: (len(s), s)
+        ),
         "counts": counts,
         "pass_rates": {name: rate(*counts[(name, "all")]) for name in scores},
         "task_success": rate(sum(run_passed(row) for row in valid), len(valid)),
@@ -157,6 +160,8 @@ def check_gates(metrics: dict[str, Any], baseline: dict[str, Any] | None) -> lis
             (rates.get(name) or 0) >= limit,
         )
         for name, limit in ABSOLUTE_GATES.items()
+        # A suite has a gate only for the checks that it runs.
+        if name in metrics["scores"]
     ]
     base_rates = (baseline or {}).get("pass_rates", {})
     relative = [

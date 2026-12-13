@@ -1,4 +1,4 @@
-"""The code checks of the e2e suite.
+"""The code checks of the eval suites.
 
 Each check scores the last turn of an item run. A check gives no score when it does not apply.
 """
@@ -88,6 +88,16 @@ def no_extra_web_search(
     return searches == 0, f"Web searches: {searches}"
 
 
+def retrieval_hit(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
+    wanted = expected.get("citations") or []
+    if not wanted:
+        return None
+    missing = [citation for citation in wanted if citation not in turn["citations"]]
+    if missing:
+        return False, f"Not returned: {missing}"
+    return True, "Each expected chunk came back."
+
+
 def refusal_exact(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
     if expected.get("class") != "out_of_scope":
         return None
@@ -175,4 +185,9 @@ E2E_CHECKS = [
         final_is_verified,
         completed,
     )
+]
+
+RETRIEVER_CHECKS = [
+    as_evaluator(check)
+    for check in (source_route_correct, no_extra_web_search, retrieval_hit)
 ]

@@ -226,15 +226,17 @@ uv run python -m evals.run --suite e2e --trials 3
 
     The run calls the models, so it costs money. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
 
+    To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model.
+
 2. Read the summary in the terminal. The summary gives the path of the full report in `evals/reports/` and a link to the experiment in Langfuse.
 
 The runner has these options:
 
--   `--items <id>,<id>` runs only these items of `evals/datasets/e2e.json`.
+-   `--items <id>,<id>` runs only these items of the dataset file of the suite, for example `evals/datasets/e2e.json`.
 -   `--record-web --trials 1` calls Tavily and records new web results.
 -   `--save-baseline` saves the metrics as the baseline that later runs compare with.
 
-To upload the reviewed items to the Langfuse dataset `rag-researcher/e2e`, run this command:
+To upload the reviewed items of each suite to the Langfuse dataset `rag-researcher/<suite>`, run this command:
 
 ```bash
 uv run python -m evals.sync_datasets

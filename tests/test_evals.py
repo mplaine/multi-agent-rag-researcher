@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from evals import e2e, report, run, sync_datasets, web
+from evals import e2e, report, retriever, run, sync_datasets, web
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
 from langfuse.api import DatasetStatus, NotFoundError
@@ -12,6 +12,7 @@ from tests.test_llm import FakeChatModel
 
 from rag_researcher import llm
 from rag_researcher.agents import orchestrator
+from rag_researcher.agents import retriever as retriever_agent
 from rag_researcher.evidence import ResearchEvidencePack
 from rag_researcher.memory import SessionContext
 
@@ -76,6 +77,14 @@ def test_source_route_must_be_an_expected_route():
     assert code.source_route_correct(make_turn(route_used="web"), web_item)[0]  # type: ignore[index]
     assert code.source_route_correct(make_turn(), EVIDENCE) is None
     assert code.source_route_correct(make_turn(), {"class": "social"}) is None
+
+
+def test_retrieval_hit_needs_each_expected_chunk():
+    check = code.retrieval_hit
+    assert check(make_turn(), EVIDENCE | {"citations": [CITATION]})[0]  # type: ignore[index]
+    both = EVIDENCE | {"citations": [CITATION, "[a.pdf p.1]"]}
+    assert check(make_turn(), both) == (False, "Not returned: ['[a.pdf p.1]']")
+    assert check(make_turn(), EVIDENCE | {"citations": []}) is None
 
 
 def test_refusal_must_be_the_fixed_sentence():
@@ -244,6 +253,40 @@ def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
     assert turn["usage"] == {"gpt-6-luna": {"input": 400, "cached": 0, "output": 40}}
 
 
+def test_retriever_run_item_records_the_tools_and_the_evidence(monkeypatch):
+    chunk = {"citation": CITATION, "document_name": "a.pdf", "page_number": 2}
+    monkeypatch.setattr(retriever_agent, "get_indexed_document_catalog", lambda _: [])
+    monkeypatch.setattr(
+        retriever_agent,
+        "retrieve_document",
+        lambda query, collection_name: {"query": query, "chunks": [chunk]},
+    )
+    monkeypatch.setattr(
+        retriever_agent,
+        "web_search",
+        lambda query: {"query": query, "results": [{"url": "https://example.com/a"}]},
+    )
+    calls = [
+        AIMessage(
+            content="", tool_calls=[{"name": name, "args": {"query": "q"}, "id": name}]
+        )
+        for name in ("retrieve_document", "web_search")
+    ]
+    model = FakeChatModel(messages=iter([*calls, AIMessage(content="Found.")]))
+    monkeypatch.setattr(llm, "get_chat_model", lambda: model)
+
+    item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
+    output = retriever.run_item(item=item, collection_name="docs_test")
+
+    assert output["invalid"] is None
+    [turn] = output["turns"]
+    assert turn["tool_calls"] == ["retrieve_document", "web_search"]
+    assert turn["web_searches"] == 1
+    assert turn["route_used"] == "both"
+    assert turn["citations"] == [CITATION]
+    assert turn["urls"] == ["https://example.com/a"]
+
+
 def make_row(item_id: str, trial: int, passed: bool = True, **overrides: Any) -> dict:
     row = {
         "item_id": item_id,
@@ -285,7 +328,8 @@ def test_gates_and_exit_codes():
     metrics = report.compute_metrics([make_row("a", 1, passed=False)])
     gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, None)}
     assert gates["route_correct pass rate"] == report.PASS
-    assert gates["refusal_exact pass rate"] == report.NOT_CHECKED
+    # The row has no refusal_exact score, so the run has no gate for it.
+    assert "refusal_exact pass rate" not in gates
     assert gates["no_preamble pass rate"] == report.NOT_CHECKED
     assert report.exit_code(metrics, report.check_gates(metrics, None)) == 0
 

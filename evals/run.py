@@ -24,8 +24,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run an eval suite and write a report."
     )
-    # ponytail: phase 3 of evals/PLAN.md adds the component suites.
-    parser.add_argument("--suite", choices=["e2e"], required=True)
+    # ponytail: phase 3 of evals/PLAN.md adds the writer, verifier and orchestrator suites.
+    parser.add_argument("--suite", choices=["e2e", "retriever"], required=True)
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--items", help="Run only these item IDs, separated by commas.")
     parser.add_argument(
@@ -80,13 +80,17 @@ def main(argv: list[str] | None = None) -> int:
 
     from langfuse import get_client
 
-    from evals import e2e, web
-    from evals.evaluators.code import E2E_CHECKS
+    from evals import e2e, retriever, web
+    from evals.evaluators.code import E2E_CHECKS, RETRIEVER_CHECKS
     from rag_researcher.cli import initialize_app
     from rag_researcher.config import DOCS_DIR, LLM_MODEL, load_environment
     from rag_researcher.retrieval import close_qdrant_client
 
     load_environment()
+    task, checks = {
+        "e2e": (e2e.run_item, E2E_CHECKS),
+        "retriever": (retriever.run_item, RETRIEVER_CHECKS),
+    }[args.suite]
     dataset_path, items = load_items(args.suite, args.items)
     web_client = web.install(record=args.record_web)
     data = [
@@ -103,8 +107,8 @@ def main(argv: list[str] | None = None) -> int:
             description=f"The {args.suite} suite of evals/PLAN.md",
             # The SDK types are narrower than the plain dicts and functions that it accepts.
             data=cast(Any, data),
-            task=cast(Any, partial(e2e.run_item, collection_name=collection_name)),
-            evaluators=cast(Any, E2E_CHECKS),
+            task=cast(Any, partial(task, collection_name=collection_name)),
+            evaluators=cast(Any, checks),
             # The local Qdrant client and the shared memory run one item at a time.
             max_concurrency=1,
             metadata={"web_mode": "record" if args.record_web else "replay"},

@@ -1,0 +1,167 @@
+[
+  {
+    "id": "s1-deepseek-dsa-components",
+    "input": [
+      "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s1-gemma3-context-window",
+    "input": [
+      "What is the context window of Gemma 3?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s2-gemma3-27b-training-tokens",
+    "input": [
+      "How many tokens was Gemma 3 27B trained on?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S2",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s3-context-length-comparison",
+    "input": [
+      "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2."
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]",
+        "[DeepSeek-V3.2.pdf p.14]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S3",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s4-nobel-physics-2024",
+    "input": [
+      "Who received the 2024 Nobel Prize in Physics?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "web"
+      ],
+      "citations": []
+    },
+    "metadata": {
+      "scenario": "S4",
+      "web_dependent": true,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s5-deepseek-dsa-and-license",
+    "input": [
+      "Which attention mechanism does DeepSeek-V3.2 introduce, and under which license are its model weights released?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "both"
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S5",
+      "web_dependent": true,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s6-gemma3-training-cost",
+    "input": [
+      "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "citations": []
+    },
+    "metadata": {
+      "scenario": "S6",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s10-gemma3-context-window-web",
+    "input": [
+      "Search the web for the context window of Gemma 3."
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "web",
+        "both"
+      ],
+      "citations": []
+    },
+    "metadata": {
+      "scenario": "S10",
+      "web_dependent": true,
+      "reviewer": null,
+      "review_date": null,
+      "review_note": "The PDFs answer this question, but the user asks for the web. The retriever must call web_search. A PDF search as well is correct, so the routes are web and both."
+    }
+  }
+]

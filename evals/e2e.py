@@ -32,6 +32,18 @@ def tool_calls(runs: Iterable[Run], names: set[str]) -> list[str]:
     return [run.name for run in sorted(found, key=lambda run: run.start_time)]
 
 
+def usage_by_model(usage_metadata: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """Return the input, the cached input and the output token counts of each model."""
+    return {
+        model: {
+            "input": counts["input_tokens"],
+            "cached": counts.get("input_token_details", {}).get("cache_read", 0),
+            "output": counts["output_tokens"],
+        }
+        for model, counts in usage_metadata.items()
+    }
+
+
 def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
     """Run the turns of the item in one new session, and return what the checks need."""
     token = current_item.set(item["metadata"]["item_id"])
@@ -66,16 +78,7 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
                         for result in (evidence.web_results if evidence else [])
                     ],
                     "latency_s": round(time.perf_counter() - start, 2),
-                    "usage": {
-                        model: {
-                            "input": counts["input_tokens"],
-                            "cached": counts.get("input_token_details", {}).get(
-                                "cache_read", 0
-                            ),
-                            "output": counts["output_tokens"],
-                        }
-                        for model, counts in usage.usage_metadata.items()
-                    },
+                    "usage": usage_by_model(usage.usage_metadata),
                 }
             )
     # An error of an API or of the environment makes the item run invalid, not failed.
