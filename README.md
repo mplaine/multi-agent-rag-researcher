@@ -127,6 +127,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 ├── .pre-commit-config.yaml       # Git pre-commit hooks
 ├── .python-version               # Python version for uv
 ├── AGENTS.md                     # Rules for coding agents, such as the commit format
+├── LICENSE                       # MIT License
 ├── pyproject.toml                # Package, dependencies, Ruff and Pyright settings
 └── uv.lock                       # Exact versions of all packages
 ```
@@ -312,3 +313,13 @@ The tests use fake model replies, fake embeddings, an in-memory Qdrant and a tem
 -   The app keeps the local Qdrant data in `data/qdrant_storage/`.
 -   Each set of PDFs has its own Qdrant collection. If the PDFs do not change, the app does not embed them again.
 -   The system is designed for research and factual question answering, not for unrelated general-purpose tasks.
+
+## Credits and license
+
+This project is a fork of [ayoolaolafenwa/multi-agent-rag-researcher](https://github.com/ayoolaolafenwa/multi-agent-rag-researcher). Ayoola Olafenwa wrote the original project. Markku Laine maintains this fork. The fork adds these changes:
+
+-   The agents use LangChain `create_agent`.
+-   The app sends traces to Langfuse.
+-   The `evals/` folder holds an evaluation harness for the agents.
+
+The project uses the MIT License. The [LICENSE](LICENSE) file keeps the copyright notice of the original project, because the license requires it.
