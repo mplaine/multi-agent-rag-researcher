@@ -328,7 +328,7 @@ def test_orchestrator_run_item_uses_fake_workers_only_during_the_run(monkeypatch
     assert orchestrator.retriever_agent is real_retriever
 
 
-def test_cites_expected_sources_matches_a_page_a_file_or_a_url():
+def test_cites_expected_sources_needs_each_page_and_each_url():
     answer = (
         "Both have 128K [Gemma 3 Technical Report.pdf p.7; DeepSeek-V3.2.pdf p.14], "
         "but [a page](https://example.com/a/) says 12T."
@@ -336,16 +336,18 @@ def test_cites_expected_sources_matches_a_page_a_file_or_a_url():
     check = code.cites_expected_sources
     turn = make_turn(answer=answer)
 
-    assert check(turn, {"sources": []}) is None
-    files = {"sources": ["Gemma 3 Technical Report.pdf", "DeepSeek-V3.2.pdf"]}
-    assert check(turn, files) == (True, "The answer cites each expected source.")
-    assert check(turn, {"sources": ["https://example.com/a"]}) == (
-        True,
-        "The answer cites each expected source.",
-    )
-    assert check(turn, {"sources": ["Gemma 3 Technical Report.pdf p.2"]}) == (
+    assert check(turn, {"citations": []}) is None
+    expected = {
+        "citations": [
+            "[Gemma 3 Technical Report.pdf p.7]",
+            "[DeepSeek-V3.2.pdf p.14]",
+        ],
+        "urls": ["https://example.com/a"],
+    }
+    assert check(turn, expected) == (True, "The answer cites each expected source.")
+    assert check(turn, {"citations": ["[Gemma 3 Technical Report.pdf p.2]"]}) == (
         False,
-        "Not cited: ['Gemma 3 Technical Report.pdf p.2']",
+        "Not cited: ['[Gemma 3 Technical Report.pdf p.2]']",
     )
 
 

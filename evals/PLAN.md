@@ -159,7 +159,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `no_extra_web_search` | retriever, e2e | An item with only the `documents` route calls `web_search` zero times. The replay gives no results to an item without recorded web results, so `route_used` cannot show such a call. |
 | `retrieval_hit` | retriever | The returned chunks include each expected citation, for example `[Gemma 3 Technical Report.pdf p.2]`. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
-| `cites_expected_sources` | writer | The answer cites each expected source. A source with a page needs that page. A source without a page needs any page of the file. A URL needs a link to that URL. |
+| `cites_expected_sources` | writer | The answer cites each expected citation, for example `[Gemma 3 Technical Report.pdf p.3]`. It links each expected URL. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
 | `final_is_verified` | orchestrator, e2e | The final answer is the same as the verifier output. |
 | `completed` | orchestrator, e2e | The orchestrator did not stop at the step limit. |

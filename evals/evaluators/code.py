@@ -129,16 +129,13 @@ def citations_from_evidence(
 def cites_expected_sources(
     turn: Turn, expected: dict[str, Any]
 ) -> tuple[bool, str] | None:
-    wanted = expected.get("sources") or []
+    wanted = [*(expected.get("citations") or []), *(expected.get("urls") or [])]
     if not wanted:
         return None
     answer = turn["answer"]
-    cited = set(pdf_citations(answer)) | {
-        url.rstrip("/") for url in answer_urls(answer)
-    }
-    # A source without a page, for example "DeepSeek-V3.2.pdf", matches a citation of each page of the file.
-    files = {part.rsplit(" p.", 1)[0] for part in cited}
-    missing = [s for s in wanted if s.rstrip("/") not in cited and s not in files]
+    cited = {f"[{part}]" for part in pdf_citations(answer)}
+    cited |= {url.rstrip("/") for url in answer_urls(answer)}
+    missing = [source for source in wanted if source.rstrip("/") not in cited]
     if missing:
         return False, f"Not cited: {missing}"
     return True, "The answer cites each expected source."
