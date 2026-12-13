@@ -1,0 +1,13 @@
+{
+  "created": "2026-12-13 10:41 UTC",
+  "git_commit": "135fec4",
+  "pass_rates": {
+    "citations_from_evidence": 1.0,
+    "cites_expected_sources": 1.0,
+    "no_preamble": 1.0
+  },
+  "task_success": 1.0,
+  "pass_k": 1.0,
+  "mean_cost_per_turn": 0.00010776266666666667,
+  "median_latency_s": 1.23
+}
