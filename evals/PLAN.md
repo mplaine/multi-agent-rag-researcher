@@ -262,20 +262,21 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
 
 | Suite | Items | Turns | Run cost | Uncached run cost | Judge cost | Median latency of a turn |
 |---|---|---|---|---|---|---|
-| e2e | 10 | 33 | $0.112 | $0.160 | $0.039 | 11.8 s |
+| e2e | 10 | 33 | $0.113 | $0.161 | $0.047 | 11.7 s |
 | retriever | 8 | 24 | $0.028 | $0.034 | No judge | 3.3 s |
 | orchestrator | 7 | 27 | $0.004 | $0.010 | No judge | 5.2 s |
-| writer | 5 | 15 | $0.005 | $0.012 | $0.020 | 1.2 s |
-| verifier | 24 | 72 | $0.025 | $0.059 | $0.098 | 1.2 s |
+| writer | 5 | 15 | $0.005 | $0.012 | $0.026 | 1.4 s |
+| verifier | 24 | 72 | $0.025 | $0.059 | $0.119 | 1.1 s |
 
 - The uncached run cost gives each input token the full input price. Section 6 tells why the cost gate uses it.
-- A run of all five suites costs about $0.17, or about $0.28 with no cached tokens. The two judges add about $0.16.
+- A run of all five suites costs about $0.17, or about $0.28 with no cached tokens. The three judges add about $0.19.
 - The share of cached tokens changes from run to run. In the writer and verifier runs, the run cost tripled, but the uncached run cost stayed the same.
 - The e2e run takes about 6 minutes at a concurrency of 1.
 - v1 e2e: 40 items and 3 trials give about 120 turns. The agents cost about $0.40, or about $0.60 with no cached tokens. The run takes about 22 minutes.
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
 - A call of the `answer_correct` judge reads about 700 input tokens and costs about $0.0001. The judge calls also add time. Measure the other judges in their first runs.
 - A call of the `grounded` judge reads about 12,000 input tokens in the verifier suite and costs about $0.0013.
+- A call of the `citation_supports_claim` judge reads about 2,500 input tokens and costs about $0.0003.
 - On 2026-12-13, the `answer_correct` judge cost $0.0016 in a writer run, $0.0073 in a verifier run and $0.0025 in an e2e run. Each run used 3 trials.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
@@ -356,6 +357,8 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - Two prompt rules became stricter. A citation after a period belongs only to that sentence. A repeated claim needs no support from the citations of its own sentence.
    - Then the judge passed each of the two labels in 10 of 10 calls. It failed each of 3 related fail labels in 10 of 10 calls.
    - On 2026-12-13, the calibration accepted `citation_supports_claim`. In 2 runs with the stricter rules, it agreed with 100% of the labels in each class. A run of the 40 items costs about $0.013.
+   - The writer, verifier and e2e suites now run `citation_supports_claim`. The judge skips an answer without a citation.
+   - On 2026-12-13, new baselines of these suites include `citation_supports_claim`. The judge passed each item run that it scored.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
