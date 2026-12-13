@@ -21,9 +21,22 @@ VERIFIER = "call_verifier_agent"
 EVIDENCE_TOOLS = {RETRIEVER, REUSE}
 PREAMBLES = ("here is", "here's", "below is", "based on")
 
-# A Markdown link, and a bracketed text that is not the text of a Markdown link.
-LINK = re.compile(r"\[[^\[\]]*\]\((\S+?)\)")
+# A bracketed text that is not the text of a Markdown link.
 BRACKETED = re.compile(r"\[([^\[\]]+)\](?!\()")
+# Each URL in the answer, in any Markdown form. The check reads URLs, not link syntax.
+URL = re.compile(r"https?://[^\s<>\"'\[\]]+")
+TRAILING = ".,;:!?"
+
+
+def answer_urls(text: str) -> list[str]:
+    """Find each URL in the text. Remove the punctuation and the ")" that close the sentence or the link."""
+    urls = []
+    for url in URL.findall(text):
+        url = url.rstrip(TRAILING)
+        while url.endswith(")") and url.count(")") > url.count("("):
+            url = url[:-1].rstrip(TRAILING)
+        urls.append(url)
+    return urls
 
 
 def is_evidence_turn(expected: dict[str, Any]) -> bool:
@@ -83,7 +96,7 @@ def citations_from_evidence(
         if part.strip() not in known
     ]
     urls = {url.rstrip("/") for url in turn["urls"]}
-    unknown += [url for url in LINK.findall(answer) if url.rstrip("/") not in urls]
+    unknown += [url for url in answer_urls(answer) if url.rstrip("/") not in urls]
     if unknown:
         return False, f"Not in the evidence: {unknown}"
     return True, "Each citation comes from the evidence."

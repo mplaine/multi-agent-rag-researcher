@@ -153,7 +153,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. |
 | `source_route_correct` | retriever, e2e | `route_used` is in the expected set. |
 | `retrieval_hit` | retriever | The returned chunks include the expected file and page. |
-| `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each web link has a URL from the web evidence. |
+| `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
 | `final_is_verified` | e2e | The final answer is the same as the verifier output. |
 | `completed` | e2e | The orchestrator did not stop at the step limit. |

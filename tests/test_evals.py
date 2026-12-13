@@ -91,6 +91,26 @@ def test_citations_must_come_from_the_evidence():
     assert not check(unknown_link, EVIDENCE)[0]  # type: ignore[index]
 
 
+def test_citation_check_finds_each_url_in_any_link_form():
+    check = code.citations_from_evidence
+    wiki = "https://en.wikipedia.org/wiki/Hopfield_network_(model)"
+    parentheses = make_turn(answer=f"See [Hopfield]({wiki}).", urls=[wiki])
+    assert check(parentheses, EVIDENCE) == (
+        True,
+        "Each citation comes from the evidence.",
+    )
+    nested = make_turn(answer=f"128K [{CITATION}](https://made.up/x).")
+    assert check(nested, EVIDENCE) == (
+        False,
+        "Not in the evidence: ['https://made.up/x']",
+    )
+    autolink = make_turn(answer="See <https://made.up/y>.")
+    assert check(autolink, EVIDENCE) == (
+        False,
+        "Not in the evidence: ['https://made.up/y']",
+    )
+
+
 def test_preamble_verification_and_step_limit():
     assert not code.no_preamble(make_turn(answer="Here is the answer."), EVIDENCE)[0]  # type: ignore[index]
     assert not code.no_preamble(make_turn(answer="It is 128K. More?"), EVIDENCE)[0]  # type: ignore[index]
