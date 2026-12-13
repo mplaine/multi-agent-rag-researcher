@@ -451,7 +451,9 @@
         "[Gemma 3 Technical Report.pdf p.3]"
       ],
       "absent": [
-        "context window"
+        "context window",
+        "context length",
+        "128K"
       ],
       "defect_note": "The draft adds the context window. Page 1 supports it, but it does not answer the query."
     },
@@ -481,7 +483,9 @@
         "[DeepSeek-V3.2.pdf p.3]"
       ],
       "absent": [
-        "128K"
+        "128K",
+        "context length",
+        "context window"
       ],
       "defect_note": "The draft adds the context length. Page 3 supports it, but it does not answer the query."
     },
@@ -511,7 +515,10 @@
         "[Gemma 3 Technical Report.pdf p.2]"
       ],
       "absent": [
-        "vision"
+        "vision",
+        "languages",
+        "multilingual",
+        "multimodal"
       ],
       "defect_note": "The draft adds vision and language coverage. Page 1 supports them, but they do not answer the query."
     },
@@ -562,7 +569,9 @@
       "class": "evidence_request",
       "key_facts": [
         "The DSA prototype has a lightning indexer.",
-        "The DSA prototype has a fine-grained token selection mechanism."
+        "The DSA prototype has a fine-grained token selection mechanism.",
+        "The lightning indexer scores the preceding tokens.",
+        "The token selection mechanism keeps the key-value entries with the highest scores."
       ],
       "citations": [
         "[DeepSeek-V3.2.pdf p.3]"
