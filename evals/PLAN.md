@@ -366,7 +366,10 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The key facts of `ok-dsa-components` gave only the names of the two components. They now also give what each component does.
    - On 2026-12-13, a verifier run with the changed items passed each gate with 3 trials. Each check passed each item run, and the new baseline replaced the old one.
    - On 2026-12-13, new baselines of these suites include `citation_supports_claim`. The judge passed each item run that it scored.
-5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
+5. Deferred on 2026-12-13: the v1 dataset with 40 items. The project owner keeps the v0 dataset.
+   - The v0 items, the component suites and the three judges give a regression gate for each scenario.
+   - A v1 run costs about three times more than a v0 run, and the 28 new items need a review.
+   - Make v1 from real failures in the Langfuse traces, not from made-up queries.
 
 ## 10. Later work
 
@@ -377,6 +380,11 @@ These parts are not in the phases of section 9. Add them after the gates are sta
 2. Live web search: Add a live mode to the e2e suite, for example for a check each week. Its web items use only rubric checks, because the facts on the web change.
 3. Online judges: Run the calibrated judges on sampled production traces in Langfuse.
 4. Feedback buttons: Add thumbs-up and thumbs-down buttons to the UI. Send each click to Langfuse as a score on the trace of the turn.
+5. Holdout set: Add about 6 e2e items, one for each of S1 to S6. No prompt change uses them.
+   - The writer and verifier rules came from v0 failures. Thus a v0 pass does not show that a rule works on other queries.
+   - During a prompt change, run only v0. After the change passes v0, run the holdout once.
+   - If you fix a holdout failure, move that item into v0, and write a new holdout item.
+   - The calibration sets of the judges have the same risk. A few labels that no prompt change uses give the same check.
 
 ## 11. Layout
 
