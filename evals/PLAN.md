@@ -1,6 +1,6 @@
 # Evaluation plan for the agents
 
-Status: Approved, 2026-12-12. The project owner made the decisions of section 12. The code of phase 1 exists: the isolation, the e2e runner, the code checks and the run report.
+Status: Approved, 2026-12-12. The project owner made the decisions of section 12. Phases 1 to 3 of section 9 are complete. The five suites have reviewed items, code checks and baselines. Phase 4, the judges, is next.
 
 This plan tells how to measure the four agents of the researcher: the orchestrator, the retriever, the writer and the verifier. It gives the decisions, the scenarios, the rubrics, the metrics, the harnesses and the run report.
 
@@ -33,7 +33,7 @@ The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
 
 | Layer | What runs | Model calls | When |
 |---|---|---|---|
-| L0: unit tests | `uv run pytest` with fake models. The project has 33 tests. | None | Before each commit |
+| L0: unit tests | `uv run pytest` with fake models | None | Before each commit |
 | L1: component experiments | One agent function on fixed inputs | The agent model and the judge | By hand, after a change to that agent |
 | L2: end-to-end experiments | `orchestrator_agent` with all agents, on a new session for each item | All | By hand, before a merge that changes an agent |
 | L3: online evaluation | Judges on sampled real traces, and feedback scores from the UI | The judge | Later work, see section 10 |
@@ -161,7 +161,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `retrieval_hit` | retriever | The returned chunks include each expected citation, for example `[Gemma 3 Technical Report.pdf p.2]`. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
 | `cites_expected_sources` | writer, verifier | The answer cites each expected citation, for example `[Gemma 3 Technical Report.pdf p.3]`. It links each expected URL. |
-| `defect_text_removed` | verifier, D1 to D6 | The final report does not contain the text of the seeded defect, for example the wrong number. |
+| `defect_text_removed` | verifier | The final report contains no text from the `absent` list of the item, for example the wrong number of a seeded defect. The check skips an item without an `absent` list. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
 | `final_is_verified` | orchestrator, e2e | The final answer is the same as the verifier output. |
 | `completed` | orchestrator, e2e | The orchestrator did not stop at the step limit. |
@@ -254,15 +254,22 @@ The runner measures the latency of each turn. It computes the cost from the toke
 
 ## 8. Cost and time of one run
 
-- v0 e2e: 12 items and 3 trials give 36 turns. The agents cost about $0.25, and the run takes about 11 minutes at a concurrency of 1.
-- v1 e2e: 40 items and 3 trials give 120 turns. The agents cost about $0.85, and the run takes about 36 minutes.
+The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and each item run passed each check. A multi-turn item gives more than one turn.
+
+| Suite | Items | Turns | Run cost | Uncached run cost | Median latency of a turn |
+|---|---|---|---|---|---|
+| e2e | 10 | 33 | $0.111 | $0.159 | 11.7 s |
+| retriever | 8 | 24 | $0.028 | $0.034 | 3.3 s |
+| orchestrator | 7 | 27 | $0.004 | $0.010 | 5.2 s |
+| writer | 5 | 15 | $0.002 | $0.012 | 1.2 s |
+| verifier | 24 | 72 | $0.008 | $0.059 | 1.2 s |
+
+- The uncached run cost gives each input token the full input price. Section 6 tells why the cost gate uses it.
+- A run of all five suites costs about $0.15, or about $0.27 with no cached tokens.
+- The e2e run takes about 6 minutes at a concurrency of 1.
+- v1 e2e: 40 items and 3 trials give about 120 turns. The agents cost about $0.40, or about $0.60 with no cached tokens. The run takes about 22 minutes.
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
 - The judge calls also add time. Measure the judge cost and time in the first run.
-- A run of the 8 retriever items with 3 trials on 2026-12-13 cost $0.027. The median latency of an item run was 3.0 s.
-- A run of the 7 orchestrator items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 5.1 s.
-- A run of the 5 writer items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 1.3 s.
-- A run of the 24 verifier items with 3 trials on 2026-12-13 cost $0.024. The median latency of a turn was 1.2 s.
-- The cost of a writer run changes with the prompt cache of OpenAI. On 2026-12-13, two runs of the 5 writer items cost $0.0016 and $0.0050. The cache held 112,827 and 75,218 of the 112,872 input tokens. With no cached tokens, the run costs about $0.0118.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
@@ -271,23 +278,27 @@ The runner measures the latency of each turn. It computes the cost from the toke
 ## 9. Phases
 
 1. Done on 2026-12-12: the data directory variable, the evaluation environment, and the web replay and record modes. `evals/run.py`, the code checks and the run report are also done.
-2. Write the v0 dataset, and record its web results. Add the sync script for the Langfuse datasets.
+2. Done on 2026-12-13: the v0 e2e dataset, its recorded web results and the sync script for the Langfuse datasets.
    - On 2026-12-12, the e2e file has 10 items. Git keeps the recorded web results of S4 and S5. The sync script exists.
    - On 2026-12-13, the project owner reviewed all 10 e2e items.
    - The S10 item and the S11 item go into the component datasets of phase 3. The e2e suite does not test them.
-3. Build the component suites for the retriever, the writer, the verifier and the orchestrator.
-   - On 2026-12-13, the retriever suite has 8 draft items: the 7 evidence items of the e2e suite and 1 S10 item. Git keeps the recorded web results of the S10 item.
+3. Done on 2026-12-13: the component suites for the retriever, the writer, the verifier and the orchestrator.
+   - On 2026-12-13, the retriever suite has 8 items: the 7 evidence items of the e2e suite and 1 S10 item. Git keeps the recorded web results of the S10 item.
    - The S10 item asks for the web. In its first record run, the retriever did not call `web_search`. A new retriever rule covers this request.
-   - On 2026-12-13, the orchestrator suite has 7 draft items for S1, S7, S8 and S9. One S9 item asks for a new detail in its second turn, so the orchestrator must call the retriever again.
-   - On 2026-12-13, the writer suite has 5 draft items. They are the S2, S3 and S6 items of the e2e suite and 2 S11 items.
+   - On 2026-12-13, the orchestrator suite has 7 items for S1, S7, S8 and S9. One S9 item asks for a new detail in its second turn, so the orchestrator must call the retriever again.
+   - On 2026-12-13, the writer suite has 5 items. They are the S2, S3 and S6 items of the e2e suite and 2 S11 items.
    - In the first writer run, the writer did not report the disagreement of the S11 sources in any trial. A new writer rule covers sources that disagree.
    - With the rule, the writer linked the web source of that item in 7 of 10 runs. Each web result then got a citation field, as each PDF chunk has. After that change, the writer linked the web source in 10 of 10 runs.
-   - On 2026-12-13, the verifier suite has 24 draft items on 6 frozen evidence packs: 3 seeded drafts for each defect and 6 correct drafts. A model wrote the correct drafts.
+   - On 2026-12-13, the verifier suite has 24 items on 6 frozen evidence packs: 3 seeded drafts for each defect and 6 correct drafts. A model wrote the correct drafts.
    - In each of 3 trials, the verifier removed the web value and its link from the correct S11 draft. The verifier also kept the false cost of the D3 draft in a sentence that calls the cost unsupported.
    - Two new verifier rules cover these defects. With the rules, the verifier kept the S11 disagreement in 26 of 28 runs.
    - A stricter wording of the rule for an unsupported claim also removed the S11 web value. With that wording, the verifier kept the disagreement in only 11 of 16 runs.
    - The verifier cited page 1 for the statement that the report gives no training cost. Page 1 does not state that. The retriever summary of the S6 pack had the same citation, and the verifier copied it.
    - A new retriever rule allows a citation in the summary only for a fact that the page states. The retriever recorded the S6 pack again. Then the verifier cited no page 1 for the two cost drafts in 32 of 32 runs.
+   - The project owner reviewed all items of the four component suites. The sync script uploaded the reviewed items of all five suites to Langfuse.
+   - The cost gate first used the real cost, and the prompt cache changed that cost from run to run. The gate now uses the uncached cost.
+   - In the first orchestrator baseline run, the model wrote the refusal with a curly apostrophe in 1 of 6 S8 runs. The `refusal_exact` check now accepts a curly apostrophe.
+   - Each of the five suites has a baseline from 3 trials. Section 8 gives these runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
@@ -323,7 +334,7 @@ evals/
 ├── reports/              # Run reports, which Git ignores
 └── evaluators/
     ├── code.py           # The code checks
-    └── judges.py         # The Claude Haiku 5.5 judges
+    └── judges.py         # The Claude Haiku 5.5 judges, in phase 4
 ```
 
 ## 12. Decision record
@@ -340,8 +351,9 @@ The project owner made these decisions on 2026-12-12:
 | The online judges and the feedback buttons | Later work | 10 |
 | The run report | Each run gives a report to the person who runs it | 7 |
 
-The project owner made this decision on 2026-12-13:
+The project owner made these decisions on 2026-12-13:
 
 | Decision | Choice | Section |
 |---|---|---|
 | The format of the dataset files | One indented JSON array for each suite, not JSONL | 3, 4 |
+| The cost gate | The mean uncached cost of a turn, not the mean cost | 6 |

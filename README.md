@@ -102,7 +102,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 │   ├── qdrant_storage/           # Local Qdrant vector store
 │   └── eval/                     # Memory and vector store of the eval runs
 ├── docs/                         # Default PDF files
-├── evals/                        # Evaluation plan, runner, datasets and recorded web results
+├── evals/                        # Evaluation plan, runner, code checks, datasets, baselines and frozen test data
 ├── src/rag_researcher/
 │   ├── agents/                   # Orchestrator, retriever, writer and verifier
 │   ├── retrieval/                # PDF ingestion, Qdrant search and Tavily web search
@@ -224,7 +224,7 @@ The `evals/` folder holds the evaluation harness. [evals/PLAN.md](evals/PLAN.md)
 uv run python -m evals.run --suite e2e --trials 3
 ```
 
-    The run calls the models, so it costs money. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
+    The run calls the models, so it costs money. On 2026-12-13, this run cost about $0.11 and took about 6 minutes. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
 
     To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the orchestrator calls the model. To test only the writer, use `--suite writer`. This suite reads frozen evidence from `evals/fixtures/evidence/`, so only the writer calls the model. To test only the verifier, use `--suite verifier`. This suite gives the verifier drafts with seeded defects and correct drafts on the same frozen evidence.
 
@@ -234,7 +234,7 @@ The runner has these options:
 
 -   `--items <id>,<id>` runs only these items of the dataset file of the suite, for example `evals/datasets/e2e.json`.
 -   `--record-web --trials 1` calls Tavily and records new web results.
--   `--save-baseline` saves the metrics as the baseline that later runs compare with.
+-   `--save-baseline` saves the metrics to `evals/baselines/<suite>.json`. Later runs compare with this baseline. Save a baseline from a run on `main` with 3 trials.
 
 To upload the reviewed items of each suite to the Langfuse dataset `rag-researcher/<suite>`, run this command:
 
