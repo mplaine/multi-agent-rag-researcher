@@ -102,7 +102,16 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 │   ├── qdrant_storage/           # Local Qdrant vector store
 │   └── eval/                     # Memory and vector store of the eval runs
 ├── docs/                         # Default PDF files
-├── evals/                        # Evaluation plan, runner, code checks, datasets, baselines and frozen test data
+├── evals/                        # Evaluation harness of the agents
+│   ├── PLAN.md                   # Evaluation plan: scenarios, checks, gates and phases
+│   ├── run.py                    # Command that runs one suite
+│   ├── datasets/                 # Reviewed items, one JSON file for each suite
+│   ├── baselines/                # Metrics of main, one JSON file for each suite
+│   ├── evaluators/               # Code checks of the suites
+│   ├── fixtures/
+│   │   ├── evidence/             # Frozen evidence packs for the writer and the verifier
+│   │   └── web/                  # Recorded Tavily results for the web items
+│   └── reports/                  # Run reports (not in git)
 ├── src/rag_researcher/
 │   ├── agents/                   # Orchestrator, retriever, writer and verifier
 │   ├── retrieval/                # PDF ingestion, Qdrant search and Tavily web search
