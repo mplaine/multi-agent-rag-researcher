@@ -68,7 +68,17 @@ class ResearchEvidencePack(BaseModel):
                 f"Document evidence:\n{json.dumps(self.document_evidence, indent=2)}"
             )
         if self.web_results:
-            sections.append(f"Web evidence:\n{json.dumps(self.web_evidence, indent=2)}")
+            # A PDF chunk has a citation field that the Writer copies. A web result gets one too.
+            # Without it, the Writer must build each link, and it can omit the link.
+            results = [
+                {
+                    **result,
+                    "citation": f"[{result.get('title', '')}]({result.get('url', '')})",
+                }
+                for result in self.web_results
+            ]
+            web_evidence = {**(self.web_evidence or {}), "results": results}
+            sections.append(f"Web evidence:\n{json.dumps(web_evidence, indent=2)}")
         return "\n\n".join(sections)
 
     def unlink_unknown_urls(self, text: str) -> str:

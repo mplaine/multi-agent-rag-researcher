@@ -273,6 +273,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
    - On 2026-12-13, the orchestrator suite has 7 draft items for S1, S7, S8 and S9. One S9 item asks for a new detail in its second turn, so the orchestrator must call the retriever again.
    - On 2026-12-13, the writer suite has 5 draft items. They are the S2, S3 and S6 items of the e2e suite and 2 S11 items.
    - In the first writer run, the writer did not report the disagreement of the S11 sources in any trial. A new writer rule covers sources that disagree.
+   - With the rule, the writer linked the web source of that item in 7 of 10 runs. Each web result then got a citation field, as each PDF chunk has. After that change, the writer linked the web source in 10 of 10 runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 

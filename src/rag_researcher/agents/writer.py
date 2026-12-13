@@ -24,10 +24,10 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
         Do not add unsupported facts.
         If the sources disagree about a fact, say that they disagree.
         Give the value of each source, also when one source seems more reliable.
-        Cite each value: the citation field for a document, or a Markdown link for a web source.
+        Cite each value with the exact citation field of its source.
         Use the exact citation field from Document evidence for PDF citations.
         If web evidence is present, synthesize it into a concise, self-contained answer and include explicit web citations with the exact title and exact URL from Web evidence.
-        When citing web sources, use Markdown links in the form [Exact Source Title](Exact URL).
+        For web citations, use the exact citation field from Web evidence. It is a Markdown link.
         Do not omit web source URLs when web evidence is used.
         If the evidence is weak or incomplete, say so.
         Do not end with a question, a suggestion for the user to ask a follow-up, or an offer for more help.

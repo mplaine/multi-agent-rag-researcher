@@ -3,7 +3,7 @@ import pytest
 from rag_researcher.evidence import ResearchEvidencePack, infer_route_used
 
 CHUNK = {"citation": "[a.pdf p.1]", "content": "Document text."}
-RESULT = {"url": "https://example.com", "content": "Web text."}
+RESULT = {"title": "Example", "url": "https://example.com", "content": "Web text."}
 
 
 @pytest.mark.parametrize(
@@ -46,7 +46,9 @@ def test_pack_with_both_sources():
     assert "Document evidence:" in formatted
     assert "[a.pdf p.1]" in formatted
     assert "Web evidence:" in formatted
-    assert "https://example.com" in formatted
+    # The Writer copies the citation field of a web result, as it does for a PDF chunk.
+    assert '"citation": "[Example](https://example.com)"' in formatted
+    assert "citation" not in pack.web_results[0]
 
 
 def test_pack_ignores_empty_evidence_dicts():
