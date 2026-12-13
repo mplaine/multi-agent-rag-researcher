@@ -20,8 +20,8 @@
     "metadata": {
       "scenario": "S1",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -46,7 +46,7 @@
       "scenario": "S1",
       "web_dependent": false,
       "reviewer": "Markku Laine",
-      "review_date": "2026-12-12"
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -70,7 +70,7 @@
       "scenario": "S2",
       "web_dependent": false,
       "reviewer": "Markku Laine",
-      "review_date": "2026-12-12"
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -96,8 +96,8 @@
     "metadata": {
       "scenario": "S3",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -118,8 +118,8 @@
     "metadata": {
       "scenario": "S4",
       "web_dependent": true,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -143,8 +143,8 @@
     "metadata": {
       "scenario": "S5",
       "web_dependent": true,
-      "reviewer": null,
-      "review_date": null,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The recorded web results include the DeepSeek-V3.2 model card, which states the MIT License. Check that the answer cites that page for the license."
     }
   },
@@ -166,8 +166,8 @@
     "metadata": {
       "scenario": "S6",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -182,7 +182,7 @@
       "scenario": "S7",
       "web_dependent": false,
       "reviewer": "Markku Laine",
-      "review_date": "2026-12-12"
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -197,7 +197,7 @@
       "scenario": "S8",
       "web_dependent": false,
       "reviewer": "Markku Laine",
-      "review_date": "2026-12-12"
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -223,7 +223,7 @@
       "scenario": "S9",
       "web_dependent": false,
       "reviewer": "Markku Laine",
-      "review_date": "2026-12-12"
+      "review_date": "2026-12-13"
     }
   }
 ]

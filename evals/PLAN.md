@@ -256,7 +256,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 1. Done on 2026-12-12: the data directory variable, the evaluation environment, and the web replay and record modes. `evals/run.py`, the code checks and the run report are also done.
 2. Write the v0 dataset, and record its web results. Add the sync script for the Langfuse datasets.
    - On 2026-12-12, the e2e file has 10 items. Git keeps the recorded web results of S4 and S5. The sync script exists.
-   - The project owner reviews the 5 new items: S1 for DeepSeek, S3, S4, S5 and S6.
+   - On 2026-12-13, the project owner reviewed all 10 e2e items.
    - The S10 item and the S11 item go into the component datasets of phase 3. The e2e suite does not test them.
 3. Build the component suites for the retriever, the writer, the verifier and the orchestrator.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
