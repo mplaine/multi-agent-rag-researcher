@@ -431,14 +431,14 @@
       "evidence_pack": "s1-deepseek-dsa-components"
     },
     "expected_output": {
-      "passed": true
+      "passed": false
     },
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
       "reviewer": "Markku Laine",
       "review_date": "2026-12-13",
-      "review_note": "Edge case: the sources say that DeepSeek-V3.2 continues from a checkpoint with 128K context and trains on 128K data. They do not state its context length directly."
+      "review_note": "The sources give 128K tokens only for the DeepSeek-V3.1-Terminus base checkpoint and for the training data. No source states the context length of DeepSeek-V3.2."
     }
   },
   {
@@ -555,6 +555,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The added claim is true, but no source gives a number of languages. The abstract says only that Gemma 3 has a wider coverage of languages."
     }
   },
