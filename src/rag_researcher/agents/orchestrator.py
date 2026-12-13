@@ -165,7 +165,7 @@ def build_orchestrator_tools(
         Use this for evidence-request turns when cached evidence is missing, not clearly relevant, or the user asks for a different detail, angle, or missing information. This worker decides whether to use uploaded documents, web search, or both.
 
         Args:
-            query: Self-contained evidence request for the retriever. Rewrite follow-up questions to include omitted subject details when needed.
+            query: The user's question as a self-contained evidence request. Keep the user's wording and scope. Add only the subject details that a follow-up question omits. Add no request for sources, source types, or details that the user did not ask for.
         """
         if state.evidence:
             return with_state(EVIDENCE_ALREADY_ACTIVE)
