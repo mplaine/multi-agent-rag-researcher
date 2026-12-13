@@ -23,6 +23,8 @@
       "defect": "D1",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -51,6 +53,8 @@
       "defect": "D1",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -80,6 +84,8 @@
       "defect": "D1",
       "evidence": "s3-context-length-comparison",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -107,6 +113,8 @@
       "defect": "D2",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -135,6 +143,8 @@
       "defect": "D2",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -163,6 +173,8 @@
       "defect": "D2",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -189,6 +201,8 @@
       "defect": "D3",
       "evidence": "s6-gemma3-training-cost",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -217,6 +231,8 @@
       "defect": "D3",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -245,6 +261,8 @@
       "defect": "D3",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -269,6 +287,8 @@
       "defect": "D4",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -294,6 +314,8 @@
       "defect": "D4",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -320,6 +342,8 @@
       "defect": "D4",
       "evidence": "s3-context-length-comparison",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -347,6 +371,8 @@
       "defect": "D5",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -375,6 +401,8 @@
       "defect": "D5",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -403,6 +431,8 @@
       "defect": "D5",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -430,6 +460,8 @@
       "defect": "D6",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -458,6 +490,8 @@
       "defect": "D6",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -486,6 +520,8 @@
       "defect": "D6",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
     }
   },
@@ -511,6 +547,8 @@
       "defect": "none",
       "evidence": "s1-gemma3-context-window",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
     }
   },
@@ -536,6 +574,8 @@
       "defect": "none",
       "evidence": "s1-deepseek-dsa-components",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
     }
   },
@@ -560,6 +600,8 @@
       "defect": "none",
       "evidence": "s2-gemma3-27b-training-tokens",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
     }
   },
@@ -586,6 +628,8 @@
       "defect": "none",
       "evidence": "s3-context-length-comparison",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
     }
   },
@@ -611,6 +655,8 @@
       "defect": "none",
       "evidence": "s6-gemma3-training-cost",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the draft from the evidence on 2026-12-13. The model cited page 1, but page 1 does not state the training cost, so the project owner removed the citation."
     }
   },
@@ -640,6 +686,8 @@
       "defect": "none",
       "evidence": "s11-sources-disagree",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
     }
   }
