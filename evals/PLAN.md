@@ -206,7 +206,7 @@ The run-level metrics are:
 2. The pass rate of each score, for all items and for each scenario.
 3. pass^3 for the e2e suite.
 4. The verifier catch rate, which is the share of seeded defects that the verifier removes. The preservation rate, which is the share of correct drafts that stay correct.
-5. The median and the 95th percentile of the latency, and the mean cost of a turn.
+5. The median and the 95th percentile latency, the mean cost and the mean uncached cost of a turn.
 6. The number of invalid item runs.
 
 The baseline comes from 16 `answer-query` traces in Langfuse, from 2026-12-11 and 2026-12-12:
@@ -219,9 +219,13 @@ The project owner approved these gates on 2026-12-12:
 - Each of `refusal_exact`, `citations_from_evidence`, `final_is_verified` and `completed` passes for 100% of the items.
 - `route_correct` passes for 95% of the items or more.
 - Each other pass rate decreases by 5 points or less from the baseline of main.
-- The mean cost and the median latency increase by 20% or less.
+- The mean uncached cost of a turn and the median latency increase by 20% or less.
 
 The last two gates compare a run with the baseline of main. To make the baseline, run the suite on main with 3 trials and `--save-baseline`. The runner writes the metrics to `evals/baselines/<suite>.json`, and Git keeps that file. If no baseline exists, the report shows these two gates as not checked.
+
+The OpenAI prompt cache gives a discount for the cached input tokens. The cache can be warm or cold, so the real cost of the same run changes. On 2026-12-13, a writer run cost $0.0016 with a warm cache and $0.0050 with a cold cache. The uncached cost gives each input token the full input price. Thus the cache does not change it, and the cost gate uses it.
+
+If the baseline has no uncached cost, the report shows the cost gate as not checked. To add the uncached cost, save the baseline again.
 
 ## 7. Run report
 
@@ -246,7 +250,7 @@ The report has these parts:
 
 The `format()` method of the Langfuse `ExperimentResult` gives only the mean of each score and the experiment link. Thus the runner makes its own report from `item_results`, and it copies `experiment_url` into the report.
 
-The runner measures the latency of each turn. It computes the cost from the token counts of each model call and a table of model prices in the runner. The cost of the query embeddings is very small, so the report does not include it.
+The runner measures the latency of each turn. It computes the cost from the token counts of each model call and a table of model prices in the runner. The real cost gives each cached input token the cached price. The uncached cost gives it the input price. The cost of the query embeddings is very small, so the report does not include it.
 
 ## 8. Cost and time of one run
 
