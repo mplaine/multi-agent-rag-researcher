@@ -261,7 +261,9 @@ def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
     # If no report exists and the model stops calling tools, its direct reply is the answer.
     if reply is not None:
         save_last_user_query(state.session_id, state.user_query)
-        return reply or "I couldn't find enough evidence to answer that."
+        answer = reply or "I couldn't find enough evidence to answer that."
+        # The direct reply gets the same link check as the verified report.
+        return state.evidence.unlink_unknown_urls(answer) if state.evidence else answer
     return STEP_LIMIT_REPLY
 
 

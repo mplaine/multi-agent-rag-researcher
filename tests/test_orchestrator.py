@@ -117,3 +117,16 @@ def test_verified_report_keeps_no_link_outside_the_web_results(
     tools_by_name(state)["call_verifier_agent"].invoke({})
 
     assert state.verification == "Fact (paper, p. 3)."
+
+
+def test_direct_reply_keeps_no_link_outside_the_web_results(fake_workers, monkeypatch):
+    # The model answers without a verified report, for example after the writer only.
+    monkeypatch.setattr(
+        orchestrator,
+        "run_agent",
+        lambda **kwargs: "Fact ([paper](https://huggingface.co/papers/1)).",
+    )
+
+    assert (
+        run_orchestration(make_state(evidence=PACK), verbose=False) == "Fact (paper)."
+    )
