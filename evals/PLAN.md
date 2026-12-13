@@ -325,6 +325,12 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - In the first writer baseline run, the median latency of a turn was 1.8 s, and the latency gate failed. The writer runs before and after it had 1.2 s to 1.3 s.
    - The runner saved that baseline although a gate failed. The writer baseline comes from a later run that passed each gate.
    - Now the runner does not save a baseline from a run with a failed gate.
+   - The `grounded` judge reads the document evidence and the web evidence. The retrieval summary is not a source for it.
+   - A `grounded` label names a frozen evidence pack, not its long text. If a pack changes, review the labels on that pack again.
+   - Two new packs, for S4 and S5, give the `grounded` labels long web evidence. No suite reads these packs.
+   - The draft labels of `grounded` have 39 items: 22 pass labels and 17 fail labels. A model proposed the labels.
+   - Real answers almost always have support. Thus the fail labels come from the seeded verifier drafts and from real answers with one seeded change.
+   - Some seeded claims are true but have no source, for example the release date of Gemma 3. The judge must fail them.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
