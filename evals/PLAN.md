@@ -279,6 +279,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
    - With the rule, the writer linked the web source of that item in 7 of 10 runs. Each web result then got a citation field, as each PDF chunk has. After that change, the writer linked the web source in 10 of 10 runs.
    - On 2026-12-13, the verifier suite has 24 draft items on 6 frozen evidence packs: 3 seeded drafts for each defect and 6 correct drafts. A model wrote the correct drafts.
    - In each of 3 trials, the verifier removed the web value and its link from the correct S11 draft. The verifier also kept the false cost of the D3 draft in a sentence that calls the cost unsupported.
+   - Two new verifier rules cover these defects. With the rules, the verifier kept the S11 disagreement in 18 of 18 runs. It removed the false cost in 11 of 13 runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
