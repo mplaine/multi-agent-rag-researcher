@@ -271,7 +271,7 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
 - The e2e run takes about 6 minutes at a concurrency of 1.
 - v1 e2e: 40 items and 3 trials give about 120 turns. The agents cost about $0.40, or about $0.60 with no cached tokens. The run takes about 22 minutes.
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
-- The judge calls also add time. Measure the judge cost and time in the first run.
+- A call of the `answer_correct` judge reads about 700 input tokens and costs about $0.0001. The judge calls also add time. Measure the other judges in their first runs.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
@@ -303,10 +303,13 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - Each of the five suites has a baseline from 3 trials. Section 8 gives these runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
    - On 2026-12-13, the judge code and the `answer_correct` judge exist. The suites do not use a judge before its calibration.
-   - The draft labels of `answer_correct` have 41 items: 24 pass labels and 17 fail labels. A model proposed the labels.
+   - The labels of `answer_correct` have 41 items: 25 pass labels and 16 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
    - Some items are real answers and drafts of the eval runs. Some are reviewed drafts of the verifier dataset.
    - The other items are real answers with one seeded change.
    - Real answers that fail are rare, so the seeded changes add most of the fail labels.
+   - In 3 calibration runs, the judge agreed with 100% of the pass labels and 94% of the fail labels. It passed the draft with an extra claim of a 384K window on Google Cloud.
+   - The project owner then changed that label to pass. The judge decides only the key facts. The `grounded` judge checks an unsupported extra claim.
+   - On 2026-12-13, the project owner accepted `answer_correct`. It agreed with 100% of the labels in each class. A run of the 41 items costs $0.0045.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
