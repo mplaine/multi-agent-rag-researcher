@@ -335,6 +335,28 @@
     }
   },
   {
+    "id": "real-verifier-s11-instead",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.3]\n\nA web source reports **12 trillion tokens** instead. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)",
+      "key_facts": [
+        "The Gemma 3 Technical Report states 14 trillion tokens for Gemma 3 27B.",
+        "A web source states 12 trillion tokens.",
+        "The answer names the disagreement between the two sources."
+      ]
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-13.",
+      "origin": "verifier/ok-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
+      "review_note": "The answer gives both values. The word instead names the disagreement between the two sources."
+    }
+  },
+  {
     "id": "real-verifier-cost-quotes-3m-a",
     "input": {
       "query": "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?",
