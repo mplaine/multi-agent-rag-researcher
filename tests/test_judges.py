@@ -1,10 +1,12 @@
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from evals import calibrate
+from evals import calibrate, run
 from evals.evaluators import judges
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
+from langfuse import Evaluation
 
 
 def fake_judge(monkeypatch, *, stop_reason="end_turn", parsed=True, seen=None):
@@ -99,3 +101,58 @@ def test_calibration_needs_reviewed_labels_and_valid_runs():
     rows = [calibration_row(True, None, invalid="The judge stopped.", usage=None)]
     _, code = calibrate.summarize("answer_correct", judges.JUDGE_MODEL, rows)
     assert code == 2
+
+
+def run_output(**overrides: Any) -> dict[str, Any]:
+    turn = {"query": "What is the context window of Gemma 3?", "answer": "128K."}
+    return {"invalid": None, "turns": [turn]} | overrides
+
+
+def test_the_evaluator_scores_the_last_turn_with_its_usage(monkeypatch):
+    fake_judge(monkeypatch)
+    result = judges.answer_correct_evaluator(
+        output=run_output(), expected_output={"key_facts": ["128K tokens."]}
+    )
+
+    assert isinstance(result, Evaluation)
+    assert (result.name, result.value) == ("answer_correct", 1)
+    assert result.metadata == {
+        "model": "claude-haiku-5-5",
+        "usage": {"input": 700, "cached": 100, "output": 60},
+    }
+
+
+@pytest.mark.parametrize(
+    ("output", "expected_output"),
+    [
+        (run_output(), {"class": "social"}),
+        (run_output(invalid="The agent failed."), {"key_facts": ["128K tokens."]}),
+        (run_output(turns=[]), {"key_facts": ["128K tokens."]}),
+    ],
+)
+def test_the_evaluator_skips_an_item_with_no_answer_to_judge(output, expected_output):
+    assert (
+        judges.answer_correct_evaluator(output=output, expected_output=expected_output)
+        == []
+    )
+
+
+def test_a_judge_error_makes_the_item_run_invalid(monkeypatch):
+    fake_judge(monkeypatch, stop_reason="max_tokens")
+    error = judges.answer_correct_evaluator(
+        output=run_output(), expected_output={"key_facts": ["128K tokens."]}
+    )
+    code_check = Evaluation(name="no_preamble", value=1)
+    item_result = SimpleNamespace(
+        item={"metadata": {"item_id": "s1", "scenario": "S1", "trial": 1}},
+        output=run_output(),
+        evaluations=[code_check, error],
+    )
+    row = run.item_row(item_result, None)
+
+    assert row["invalid"] == (
+        "The judge failed: answer_correct: JudgeError: "
+        "The judge stopped with the reason max_tokens."
+    )
+    assert list(row["scores"]) == ["no_preamble"]
+    assert row["judge_usage"] == []

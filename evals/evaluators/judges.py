@@ -6,13 +6,17 @@ Section 5 of evals/PLAN.md gives the judges, the model settings and the calibrat
 
 from collections.abc import Callable
 from functools import cache
+from typing import Any
 
 from langchain.chat_models import init_chat_model
 from langchain_core.runnables import Runnable
+from langfuse import Evaluation
 from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
 JUDGE_MODEL = "claude-haiku-5-5"
+# The runner marks an item run with this score as invalid.
+JUDGE_ERROR = "judge_error"
 
 
 class Verdict(BaseModel):
@@ -90,3 +94,34 @@ def answer_correct(
 JUDGES: dict[str, Callable[..., tuple[Verdict, dict[str, int]]]] = {
     "answer_correct": answer_correct,
 }
+
+
+def answer_correct_evaluator(
+    *, output: Any, expected_output: Any, **_: Any
+) -> Evaluation | list[Evaluation]:
+    """Make a Langfuse score from the answer_correct judge on the last turn of a valid item run."""
+    key_facts = (expected_output or {}).get("key_facts")
+    if not isinstance(output, dict) or output.get("invalid") or not output["turns"]:
+        return []
+    # A social turn and an out-of-scope turn have no key facts.
+    if not key_facts:
+        return []
+    turn = output["turns"][-1]
+    try:
+        verdict, usage = answer_correct(
+            query=turn["query"], answer=turn["answer"], key_facts=key_facts
+        )
+    # The Langfuse SDK logs and drops the error of an evaluator, so the judge returns it as a score.
+    except Exception as error:
+        return Evaluation(
+            name=JUDGE_ERROR,
+            value=f"answer_correct: {type(error).__name__}: {error}"[:500],
+            data_type="CATEGORICAL",
+        )
+    return Evaluation(
+        name="answer_correct",
+        value=1 if verdict.passed else 0,
+        comment=verdict.reason,
+        data_type="BOOLEAN",
+        metadata={"model": JUDGE_MODEL, "usage": usage},
+    )

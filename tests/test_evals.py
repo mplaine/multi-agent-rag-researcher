@@ -478,6 +478,18 @@ def test_metrics_count_pass_rates_task_success_and_pass_k():
     assert metrics["total_cost"] == pytest.approx(0.0006)
 
 
+def test_the_judge_cost_is_apart_from_the_cost_of_a_turn():
+    judge = ("claude-haiku-5-5", {"input": 1000, "cached": 0, "output": 100})
+    metrics = report.compute_metrics([make_row("a", 1, judge_usage=[judge, judge])])
+
+    assert metrics["mean_cost_per_turn"] == pytest.approx(0.00015)
+    assert metrics["mean_uncached_cost_per_turn"] == pytest.approx(0.00015)
+    assert metrics["agent_cost"] == pytest.approx(0.00015)
+    assert metrics["judge_cost"] == pytest.approx(0.0003)
+    assert metrics["total_cost"] == pytest.approx(0.00045)
+    assert metrics["judge_models"]["claude-haiku-5-5"]["input"] == 2000
+
+
 def test_gates_and_exit_codes():
     metrics = report.compute_metrics([make_row("a", 1, passed=False)])
     gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, None)}

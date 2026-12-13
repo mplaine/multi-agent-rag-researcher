@@ -73,6 +73,39 @@ def git(*args: str) -> str:
     return result.stdout.strip()
 
 
+def item_row(item_result: Any, trace_url: str | None) -> dict[str, Any]:
+    """Make the report row of one item run from its Langfuse SDK result."""
+    from evals.evaluators.judges import JUDGE_ERROR
+
+    item = cast(dict[str, Any], item_result.item)
+    output = item_result.output
+    if not isinstance(output, dict):
+        output = {"invalid": "The task returned no output.", "turns": []}
+    evaluations = item_result.evaluations
+    judge_errors = [e.value for e in evaluations if e.name == JUDGE_ERROR]
+    return {
+        "item_id": item["metadata"]["item_id"],
+        # A verifier item reports under its seeded defect, so the report gives a catch rate for each defect.
+        "scenario": item["metadata"].get("defect", item["metadata"]["scenario"]),
+        "trial": item["metadata"]["trial"],
+        "trace_url": trace_url,
+        # A judge error makes the item run invalid, not failed.
+        "invalid": output["invalid"]
+        or (f"The judge failed: {judge_errors[0]}" if judge_errors else None),
+        "turns": output["turns"],
+        "judge_usage": [
+            (e.metadata["model"], e.metadata["usage"])
+            for e in evaluations
+            if e.metadata and "usage" in e.metadata
+        ],
+        "scores": {
+            e.name: {"value": e.value, "comment": e.comment or ""}
+            for e in evaluations
+            if e.name != JUDGE_ERROR
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     # The app reads these variables when Python imports it, so the runner sets them first.
@@ -91,17 +124,20 @@ def main(argv: list[str] | None = None) -> int:
         VERIFIER_CHECKS,
         WRITER_CHECKS,
     )
+    from evals.evaluators.judges import JUDGE_MODEL, answer_correct_evaluator
     from rag_researcher.cli import initialize_app
     from rag_researcher.config import DOCS_DIR, LLM_MODEL, load_environment
     from rag_researcher.retrieval import close_qdrant_client
 
     load_environment()
-    task, checks = {
-        "e2e": (e2e.run_item, E2E_CHECKS),
-        "retriever": (retriever.run_item, RETRIEVER_CHECKS),
-        "orchestrator": (orchestrator.run_item, ORCHESTRATOR_CHECKS),
-        "writer": (writer.run_item, WRITER_CHECKS),
-        "verifier": (verifier.run_item, VERIFIER_CHECKS),
+    # Only a calibrated judge goes into a suite. Section 5 of evals/PLAN.md gives the calibration.
+    judges = [answer_correct_evaluator]
+    task, checks, suite_judges = {
+        "e2e": (e2e.run_item, E2E_CHECKS, judges),
+        "retriever": (retriever.run_item, RETRIEVER_CHECKS, []),
+        "orchestrator": (orchestrator.run_item, ORCHESTRATOR_CHECKS, []),
+        "writer": (writer.run_item, WRITER_CHECKS, judges),
+        "verifier": (verifier.run_item, VERIFIER_CHECKS, judges),
     }[args.suite]
     dataset_path, items = load_items(args.suite, args.items)
     web_client = web.install(record=args.record_web)
@@ -120,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             # The SDK types are narrower than the plain dicts and functions that it accepts.
             data=cast(Any, data),
             task=cast(Any, partial(task, collection_name=collection_name)),
-            evaluators=cast(Any, checks),
+            evaluators=cast(Any, checks + suite_judges),
             # The local Qdrant client and the shared memory run one item at a time.
             max_concurrency=1,
             metadata={"web_mode": "record" if args.record_web else "replay"},
@@ -128,29 +164,10 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         close_qdrant_client()
 
-    rows = []
-    for item_result in result.item_results:
-        item = cast(dict[str, Any], item_result.item)
-        output = item_result.output
-        if not isinstance(output, dict):
-            output = {"invalid": "The task returned no output.", "turns": []}
-        rows.append(
-            {
-                "item_id": item["metadata"]["item_id"],
-                # A verifier item reports under its seeded defect, so the report gives a catch rate for each defect.
-                "scenario": item["metadata"].get(
-                    "defect", item["metadata"]["scenario"]
-                ),
-                "trial": item["metadata"]["trial"],
-                "trace_url": langfuse.get_trace_url(trace_id=item_result.trace_id),
-                "invalid": output["invalid"],
-                "turns": output["turns"],
-                "scores": {
-                    e.name: {"value": e.value, "comment": e.comment or ""}
-                    for e in item_result.evaluations
-                },
-            }
-        )
+    rows = [
+        item_row(r, langfuse.get_trace_url(trace_id=r.trace_id))
+        for r in result.item_results
+    ]
     # The Langfuse SDK leaves out an item run when its task raises an error.
     done = {(row["item_id"], row["trial"]) for row in rows}
     rows += [
@@ -161,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
             "trace_url": None,
             "invalid": "The Langfuse SDK has no result for this item run.",
             "turns": [],
+            "judge_usage": [],
             "scores": {},
         }
         for d in data
@@ -178,7 +196,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{sum(not i['metadata'].get('reviewer') for i in items)} are not reviewed",
         "Trials": args.trials,
         "Agent model": LLM_MODEL,
-        "Judge model": "None. Phase 4 of evals/PLAN.md adds the judges.",
+        "Judge model": f"{JUDGE_MODEL}, effort medium"
+        if suite_judges
+        else "None. This suite has no judge.",
         "Web search": "record: live Tavily"
         if args.record_web
         else "replay: recorded results",

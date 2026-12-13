@@ -7,6 +7,7 @@ scenario, trial, trace_url, invalid, turns and scores.
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable
 from typing import Any
 
 # The prices in dollars for each million tokens: input, cached input and output.
@@ -67,6 +68,21 @@ def rate(passed: int, total: int) -> float | None:
     return passed / total if total else None
 
 
+def usage_totals(
+    usages: Iterable[tuple[str, dict[str, int]]],
+) -> dict[str, dict[str, Any]]:
+    """Add the token counts of each model, and give the cost of each model."""
+    models: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"input": 0, "cached": 0, "output": 0}
+    )
+    for model, usage in usages:
+        for key in ("input", "cached", "output"):
+            models[model][key] += usage[key]
+    for model, usage in models.items():
+        usage["cost"] = usage_cost(model, usage)
+    return dict(models)
+
+
 def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     valid = [row for row in rows if not row["invalid"]]
 
@@ -93,16 +109,16 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     # The total cost uses all turns, because each turn costs money.
     valid_turns = [turn for row in valid for turn in row["turns"]]
     latencies = sorted(turn["latency_s"] for turn in valid_turns)
-    models: dict[str, dict[str, Any]] = defaultdict(
-        lambda: {"input": 0, "cached": 0, "output": 0}
+    models = usage_totals(
+        (model, usage)
+        for row in rows
+        for turn in row["turns"]
+        for model, usage in turn["usage"].items()
     )
-    for row in rows:
-        for turn in row["turns"]:
-            for model, usage in turn["usage"].items():
-                for key in ("input", "cached", "output"):
-                    models[model][key] += usage[key]
-    for model, usage in models.items():
-        usage["cost"] = usage_cost(model, usage)
+    # The judge cost is apart, so the cost of a turn and the cost gate measure only the agents.
+    judge_models = usage_totals(u for row in rows for u in row.get("judge_usage", []))
+    agent_cost = sum(usage["cost"] or 0 for usage in models.values())
+    judge_cost = sum(usage["cost"] or 0 for usage in judge_models.values())
 
     return {
         "item_runs": len(rows),
@@ -138,9 +154,14 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
             if valid_turns
             else None
         ),
-        "total_cost": sum(usage["cost"] or 0 for usage in models.values()),
-        "models": dict(models),
-        "unknown_prices": sorted(m for m, u in models.items() if u["cost"] is None),
+        "agent_cost": agent_cost,
+        "judge_cost": judge_cost,
+        "total_cost": agent_cost + judge_cost,
+        "models": models,
+        "judge_models": judge_models,
+        "unknown_prices": sorted(
+            m for m, u in (models | judge_models).items() if u["cost"] is None
+        ),
     }
 
 
@@ -295,14 +316,24 @@ def render(
                     seconds(metrics["p95_latency_s"]),
                 ],
                 ["Mean cost of a turn", dollars(metrics["mean_cost_per_turn"])],
+                ["Agent cost of the run", dollars(metrics["agent_cost"])],
+                ["Judge cost of the run", dollars(metrics["judge_cost"])],
                 ["Total cost of the run", dollars(metrics["total_cost"])],
             ],
         ),
         table(
-            ["Model", "Input tokens", "Cached input tokens", "Output tokens", "Cost"],
             [
-                [m, u["input"], u["cached"], u["output"], dollars(u["cost"])]
-                for m, u in sorted(metrics["models"].items())
+                "Role",
+                "Model",
+                "Input tokens",
+                "Cached input tokens",
+                "Output tokens",
+                "Cost",
+            ],
+            [
+                [role, m, u["input"], u["cached"], u["output"], dollars(u["cost"])]
+                for role, key in (("agent", "models"), ("judge", "judge_models"))
+                for m, u in sorted(metrics[key].items())
             ],
         ),
     ]
@@ -417,7 +448,8 @@ def summary(
     lines += [
         f"Task success: {percent(metrics['task_success'])}. "
         f"pass^{metrics['trials']}: {percent(metrics['pass_k'])}. "
-        f"Run cost: {dollars(metrics['total_cost'])}.",
+        f"Run cost: {dollars(metrics['total_cost'])} "
+        f"(agents {dollars(metrics['agent_cost'])}, judge {dollars(metrics['judge_cost'])}).",
         f"Report: {path}",
         f"Langfuse: {facts['Langfuse experiment']}",
     ]
