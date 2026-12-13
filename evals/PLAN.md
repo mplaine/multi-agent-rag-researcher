@@ -328,9 +328,13 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The `grounded` judge reads the document evidence and the web evidence. The retrieval summary is not a source for it.
    - A `grounded` label names a frozen evidence pack, not its long text. If a pack changes, review the labels on that pack again.
    - Two new packs, for S4 and S5, give the `grounded` labels long web evidence. No suite reads these packs.
-   - The draft labels of `grounded` have 39 items: 22 pass labels and 17 fail labels. A model proposed the labels.
+   - The labels of `grounded` have 39 items: 21 pass labels and 18 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
    - Real answers almost always have support. Thus the fail labels come from the seeded verifier drafts and from real answers with one seeded change.
-   - Some seeded claims are true but have no source, for example the release date of Gemma 3. The judge must fail them.
+   - Some seeded claims are true but have no source, for example the number of languages of Gemma 3. The judge must fail them.
+   - In 3 calibration runs, the judge passed a seeded release date of Gemma 3 in each run. The judge was correct: the p.1 chunk gives the date 2025-03-12 and the author Google DeepMind. A new seed about 140 languages replaced that item.
+   - The judge passed a D6 draft in 7 of 10 calls. That draft gives DeepSeek-V3.2 a context of 128K tokens, but the sources give 128K tokens only for its base checkpoint. The project owner changed the label to fail.
+   - A new prompt rule: a statement about one model or checkpoint gives no support to a claim about another one. Then the judge failed that draft in 10 of 10 calls. It passed each of 5 pass labels that need an inference in 10 of 10 calls.
+   - On 2026-12-13, the project owner accepted `grounded`. In 2 calibration runs with the rule, it agreed with 100% of the labels in each class. A run of the 39 items costs about $0.055.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work

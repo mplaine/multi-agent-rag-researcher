@@ -106,6 +106,7 @@ A claim can say that the sources do not give a value. That claim has support whe
 A claim that two sources disagree has support when the sources give different values.
 A claim that is true but that no source states has no support.
 A claim that a source states a value has no support when no source gives that value.
+A statement about one model, version or checkpoint gives no support to a claim about another one.
 
 Do not judge the citations, the style or the length of the answer.
 A sentence without a factual claim, such as a transition, does not make the answer fail.
