@@ -256,18 +256,18 @@ The runner measures the latency of each turn. It computes the cost from the toke
 
 ## 8. Cost and time of one run
 
-The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and each item run passed each check. A multi-turn item gives more than one turn.
+The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and each item run passed each check. A multi-turn item gives more than one turn. The run cost is the cost of the agents. The judge cost is apart.
 
-| Suite | Items | Turns | Run cost | Uncached run cost | Median latency of a turn |
-|---|---|---|---|---|---|
-| e2e | 10 | 33 | $0.111 | $0.159 | 11.7 s |
-| retriever | 8 | 24 | $0.028 | $0.034 | 3.3 s |
-| orchestrator | 7 | 27 | $0.004 | $0.010 | 5.2 s |
-| writer | 5 | 15 | $0.002 | $0.012 | 1.2 s |
-| verifier | 24 | 72 | $0.008 | $0.059 | 1.2 s |
+| Suite | Items | Turns | Run cost | Uncached run cost | Judge cost | Median latency of a turn |
+|---|---|---|---|---|---|---|
+| e2e | 10 | 33 | $0.109 | $0.158 | $0.003 | 12.4 s |
+| retriever | 8 | 24 | $0.028 | $0.034 | No judge | 3.3 s |
+| orchestrator | 7 | 27 | $0.004 | $0.010 | No judge | 5.2 s |
+| writer | 5 | 15 | $0.002 | $0.012 | $0.002 | 1.3 s |
+| verifier | 24 | 72 | $0.008 | $0.059 | $0.008 | 1.2 s |
 
 - The uncached run cost gives each input token the full input price. Section 6 tells why the cost gate uses it.
-- A run of all five suites costs about $0.15, or about $0.27 with no cached tokens.
+- A run of all five suites costs about $0.15, or about $0.27 with no cached tokens. The `answer_correct` judge adds about $0.012.
 - The e2e run takes about 6 minutes at a concurrency of 1.
 - v1 e2e: 40 items and 3 trials give about 120 turns. The agents cost about $0.40, or about $0.60 with no cached tokens. The run takes about 22 minutes.
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
@@ -319,7 +319,9 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - A new prompt rule accepts a word such as "instead" when the answer gives both values. Then the judge passed that answer in 10 of 10 calls.
    - With the rule, the judge failed each of the two S11 answers with one value in 10 of 10 calls.
    - In 2 calibration runs with the rule, the judge agreed with 100% of the labels in each class. A run of the 42 items costs $0.0047.
-   - The `answer_correct` gate needs a new baseline for each of the three suites.
+   - On 2026-12-13, new baselines of the writer, verifier and e2e suites include `answer_correct`. The judge passed each item run of these baselines.
+   - In the first writer baseline run, the median latency of a turn was 1.8 s, and the latency gate failed. The writer runs before and after it had 1.2 s to 1.3 s.
+   - The runner saved that baseline although a gate failed. The writer baseline comes from a later run that passed each gate.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
