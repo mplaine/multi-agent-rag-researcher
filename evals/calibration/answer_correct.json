@@ -511,14 +511,14 @@
       ]
     },
     "expected_output": {
-      "passed": false
+      "passed": true
     },
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "verifier/d3-unsupported-claim-gemma3-context",
       "reviewer": "Markku Laine",
       "review_date": "2026-12-13",
-      "review_note": "Edge case: the draft adds a 384K-token window on Google Cloud. This contradicts the 128K window of the key fact."
+      "review_note": "The draft states both key facts. The extra claim of a 384K window on Google Cloud does not contradict a key fact. The grounded judge checks the unsupported claim."
     }
   },
   {
