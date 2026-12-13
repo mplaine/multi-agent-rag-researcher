@@ -144,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     from evals.evaluators.judges import (
         JUDGE_MODEL,
         answer_correct_evaluator,
+        citation_supports_claim_evaluator,
         grounded_evaluator,
     )
     from rag_researcher.cli import initialize_app
@@ -152,7 +153,11 @@ def main(argv: list[str] | None = None) -> int:
 
     load_environment()
     # Only a calibrated judge goes into a suite. Section 5 of evals/PLAN.md gives the calibration.
-    judges = [answer_correct_evaluator, grounded_evaluator]
+    judges = [
+        answer_correct_evaluator,
+        grounded_evaluator,
+        citation_supports_claim_evaluator,
+    ]
     task, checks, suite_judges = {
         "e2e": (e2e.run_item, E2E_CHECKS, judges),
         "retriever": (retriever.run_item, RETRIEVER_CHECKS, []),
