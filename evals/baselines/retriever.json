@@ -1,0 +1,13 @@
+{
+  "created": "2026-12-13 09:35 UTC",
+  "git_commit": "d36a325",
+  "pass_rates": {
+    "no_extra_web_search": 1.0,
+    "retrieval_hit": 1.0,
+    "source_route_correct": 1.0
+  },
+  "task_success": 1.0,
+  "pass_k": 1.0,
+  "mean_cost_per_turn": 0.0011753325,
+  "median_latency_s": 3.1900000000000004
+}
