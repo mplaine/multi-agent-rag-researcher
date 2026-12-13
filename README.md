@@ -226,7 +226,7 @@ uv run python -m evals.run --suite e2e --trials 3
 
     The run calls the models, so it costs money. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
 
-    To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the orchestrator calls the model.
+    To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the orchestrator calls the model. To test only the writer, use `--suite writer`. This suite reads frozen evidence from `evals/fixtures/evidence/`, so only the writer calls the model.
 
 2. Read the summary in the terminal. The summary gives the path of the full report in `evals/reports/` and a link to the experiment in Langfuse.
 

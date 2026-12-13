@@ -39,6 +39,13 @@ def answer_urls(text: str) -> list[str]:
     return urls
 
 
+def pdf_citations(text: str) -> list[str]:
+    """Find each PDF citation in the text, without the brackets. One bracket can hold more citations, separated by ";"."""
+    return [
+        part.strip() for found in BRACKETED.findall(text) for part in found.split(";")
+    ]
+
+
 def is_evidence_turn(expected: dict[str, Any]) -> bool:
     return expected.get("class") == "evidence_request"
 
@@ -111,17 +118,30 @@ def citations_from_evidence(
         return None
     answer = turn["answer"]
     known = {citation.strip("[]") for citation in turn["citations"]}
-    unknown = [
-        part.strip()
-        for text in BRACKETED.findall(answer)
-        for part in text.split(";")
-        if part.strip() not in known
-    ]
+    unknown = [part for part in pdf_citations(answer) if part not in known]
     urls = {url.rstrip("/") for url in turn["urls"]}
     unknown += [url for url in answer_urls(answer) if url.rstrip("/") not in urls]
     if unknown:
         return False, f"Not in the evidence: {unknown}"
     return True, "Each citation comes from the evidence."
+
+
+def cites_expected_sources(
+    turn: Turn, expected: dict[str, Any]
+) -> tuple[bool, str] | None:
+    wanted = expected.get("sources") or []
+    if not wanted:
+        return None
+    answer = turn["answer"]
+    cited = set(pdf_citations(answer)) | {
+        url.rstrip("/") for url in answer_urls(answer)
+    }
+    # A source without a page, for example "DeepSeek-V3.2.pdf", matches a citation of each page of the file.
+    files = {part.rsplit(" p.", 1)[0] for part in cited}
+    missing = [s for s in wanted if s.rstrip("/") not in cited and s not in files]
+    if missing:
+        return False, f"Not cited: {missing}"
+    return True, "The answer cites each expected source."
 
 
 def no_preamble(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
@@ -201,4 +221,9 @@ ORCHESTRATOR_CHECKS = [
         final_is_verified,
         completed,
     )
+]
+
+WRITER_CHECKS = [
+    as_evaluator(check)
+    for check in (citations_from_evidence, no_preamble, cites_expected_sources)
 ]

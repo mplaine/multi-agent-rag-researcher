@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from evals import e2e, report, retriever, run, sync_datasets, web
 from evals import orchestrator as orchestrator_suite
+from evals import writer as writer_suite
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
 from langfuse.api import DatasetStatus, NotFoundError
@@ -325,6 +326,58 @@ def test_orchestrator_run_item_uses_fake_workers_only_during_the_run(monkeypatch
     assert turn["answer"] == orchestrator_suite.report_for("What is Gemma?")
     assert turn["citations"] == [orchestrator_suite.CONTEXT[1]]
     assert orchestrator.retriever_agent is real_retriever
+
+
+def test_cites_expected_sources_matches_a_page_a_file_or_a_url():
+    answer = (
+        "Both have 128K [Gemma 3 Technical Report.pdf p.7; DeepSeek-V3.2.pdf p.14], "
+        "but [a page](https://example.com/a/) says 12T."
+    )
+    check = code.cites_expected_sources
+    turn = make_turn(answer=answer)
+
+    assert check(turn, {"sources": []}) is None
+    files = {"sources": ["Gemma 3 Technical Report.pdf", "DeepSeek-V3.2.pdf"]}
+    assert check(turn, files) == (True, "The answer cites each expected source.")
+    assert check(turn, {"sources": ["https://example.com/a"]}) == (
+        True,
+        "The answer cites each expected source.",
+    )
+    assert check(turn, {"sources": ["Gemma 3 Technical Report.pdf p.2"]}) == (
+        False,
+        "Not cited: ['Gemma 3 Technical Report.pdf p.2']",
+    )
+
+
+def test_writer_run_item_reads_the_frozen_evidence(monkeypatch, tmp_path):
+    pack = ResearchEvidencePack(
+        query="q",
+        route_used="both",
+        summary="s",
+        document_evidence={"chunks": [{"citation": CITATION, "content": "128K"}]},
+        web_evidence={"results": [{"url": "https://example.com/a", "content": "x"}]},
+    )
+    (tmp_path / "item-1.json").write_text(pack.model_dump_json())
+    monkeypatch.setattr(writer_suite, "EVIDENCE_DIR", tmp_path)
+    seen = {}
+
+    def fake_writer(*, user_query: str, evidence_text: str) -> str:
+        seen.update(query=user_query, evidence=evidence_text)
+        return f"128K {CITATION}"
+
+    monkeypatch.setattr(writer_suite, "writer_agent", fake_writer)
+    item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
+
+    [turn] = writer_suite.run_item(item=item, collection_name="docs_test")["turns"]
+    assert turn["answer"] == f"128K {CITATION}"
+    assert turn["citations"] == [CITATION]
+    assert turn["urls"] == ["https://example.com/a"]
+    assert seen == {"query": "What is Gemma?", "evidence": pack.formatted()}
+
+    missing = {"input": ["q"], "metadata": {"item_id": "item-2"}}
+    output = writer_suite.run_item(item=missing, collection_name="docs_test")
+    assert output["invalid"].startswith("FileNotFoundError")
+    assert output["turns"] == []
 
 
 def make_row(item_id: str, trial: int, passed: bool = True, **overrides: Any) -> dict:

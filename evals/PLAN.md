@@ -51,6 +51,7 @@ The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
 - The e2e task returns the final answer and the state of the turn. The LangChain helpers `collect_runs` and `get_usage_metadata_callback` record the tool calls and the token counts. Thus the code checks do not read the trace from Langfuse.
 - The retriever suite runs `retriever_agent` on the last user turn of each item, with the replay of the web results. It records the tool calls, the route, the returned citations and the URLs.
 - The orchestrator suite uses the real orchestrator model with the fake workers in `evals/orchestrator.py`. Thus it tests the routing without the cost of the retrieval. The fake evidence must answer the topic of the query. If the evidence does not answer the query, the orchestrator calls the retriever again. Then the suite tests the fake.
+- The writer suite runs `writer_agent` on the query and the frozen evidence pack of each item. Only the writer calls the model.
 - Harbor and container tasks are not necessary. The agents change no files and no external state, so one Python process is a sufficient environment.
 
 ### Run cadence
@@ -80,6 +81,8 @@ The web results change over time. Thus the e2e suite starts with frozen web sear
 - Page text: The recorded results include the raw text of each page, because `web_search` sets `include_raw_content=True`. The project owner allows Git to keep these files.
 - Missing results: If an item has no recorded results, the replay client returns an empty result to `web_search`. The run report lists these items, because an unexpected web call can show a routing failure.
 - Frozen evidence: The writer suite and the verifier suite use JSON copies of real `ResearchEvidencePack` objects in `evals/fixtures/evidence/`.
+- To record a pack, run `retriever_agent` on the query of the item. Save `pack.model_dump_json(indent=2)` as `<item-id>.json`.
+- An S11 pack is a real pack with a seeded change. The review note of the item names the change.
 
 Live web search in the e2e suite is later work. Section 10 tells how to add it.
 
@@ -156,6 +159,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `no_extra_web_search` | retriever, e2e | An item with only the `documents` route calls `web_search` zero times. The replay gives no results to an item without recorded web results, so `route_used` cannot show such a call. |
 | `retrieval_hit` | retriever | The returned chunks include each expected citation, for example `[Gemma 3 Technical Report.pdf p.2]`. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
+| `cites_expected_sources` | writer | The answer cites each expected source. A source with a page needs that page. A source without a page needs any page of the file. A URL needs a link to that URL. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
 | `final_is_verified` | orchestrator, e2e | The final answer is the same as the verifier output. |
 | `completed` | orchestrator, e2e | The orchestrator did not stop at the step limit. |
@@ -250,6 +254,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 - The judge calls also add time. Measure the judge cost and time in the first run.
 - A run of the 8 retriever items with 3 trials on 2026-12-13 cost $0.027. The median latency of an item run was 3.0 s.
 - A run of the 7 orchestrator items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 5.1 s.
+- A run of the 5 writer items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 1.3 s.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
@@ -266,6 +271,8 @@ The runner measures the latency of each turn. It computes the cost from the toke
    - On 2026-12-13, the retriever suite has 8 draft items: the 7 evidence items of the e2e suite and 1 S10 item. Git keeps the recorded web results of the S10 item.
    - The S10 item asks for the web. In its first record run, the retriever did not call `web_search`. A new retriever rule covers this request.
    - On 2026-12-13, the orchestrator suite has 7 draft items for S1, S7, S8 and S9. One S9 item asks for a new detail in its second turn, so the orchestrator must call the retriever again.
+   - On 2026-12-13, the writer suite has 5 draft items. They are the S2, S3 and S6 items of the e2e suite and 2 S11 items.
+   - In the first writer run, the writer did not report the disagreement of the S11 sources in any trial. A new writer rule covers sources that disagree.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
@@ -288,6 +295,7 @@ evals/
 ├── e2e.py                # The task of the e2e suite
 ├── retriever.py          # The task of the retriever suite
 ├── orchestrator.py       # The task of the orchestrator suite, with fake workers
+├── writer.py             # The task of the writer suite, with frozen evidence
 ├── web.py                # The replay and the record of the web search
 ├── report.py             # The metrics, the gates and the run report
 ├── sync_datasets.py      # Uploads the dataset files to Langfuse
