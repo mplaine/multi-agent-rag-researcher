@@ -10,8 +10,8 @@
     "metadata": {
       "scenario": "S1",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The orchestrator calls the retriever, the writer and the verifier in this order, and returns the verified report."
     }
   },
@@ -26,8 +26,8 @@
     "metadata": {
       "scenario": "S7",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -41,8 +41,8 @@
     "metadata": {
       "scenario": "S7",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -56,8 +56,8 @@
     "metadata": {
       "scenario": "S8",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -71,8 +71,8 @@
     "metadata": {
       "scenario": "S8",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The orchestrator rules name simple math as out of scope."
     }
   },
@@ -89,8 +89,8 @@
     "metadata": {
       "scenario": "S9",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -106,8 +106,8 @@
     "metadata": {
       "scenario": "S9",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The second turn asks for a different detail, so the cached evidence does not answer it. The orchestrator calls the retriever again."
     }
   }
