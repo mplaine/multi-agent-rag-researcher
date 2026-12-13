@@ -22,7 +22,9 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
         For judgments, comparisons, recommendations, or conclusions state the best-supported conclusion clearly.
         For short follow-ups, answer briefly and directly.
         Do not add unsupported facts.
-        If the sources disagree about a fact, say so. Give the value of each source with its citation.
+        If the sources disagree about a fact, say that they disagree.
+        Give the value of each source, also when one source seems more reliable.
+        Cite each value: the citation field for a document, or a Markdown link for a web source.
         Use the exact citation field from Document evidence for PDF citations.
         If web evidence is present, synthesize it into a concise, self-contained answer and include explicit web citations with the exact title and exact URL from Web evidence.
         When citing web sources, use Markdown links in the form [Exact Source Title](Exact URL).
