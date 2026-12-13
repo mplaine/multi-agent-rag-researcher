@@ -225,6 +225,8 @@ The project owner approved these gates on 2026-12-12:
 
 The last two gates compare a run with the baseline of main. To make the baseline, run the suite on main with 3 trials and `--save-baseline`. The runner writes the metrics to `evals/baselines/<suite>.json`, and Git keeps that file. If no baseline exists, the report shows these two gates as not checked.
 
+The runner saves a baseline only from a run that has no invalid item run and no failed gate. A failed gate can come from noise, such as a slow model API, and such a run must not loosen the gates. To accept a planned change in a relative gate, delete the baseline file and run the suite again.
+
 The OpenAI prompt cache gives a discount for the cached input tokens. The cached share of the input changes from run to run, so the real cost of the same run changes. On 2026-12-13, two runs of the 5 writer items cost $0.0016 and $0.0050. Each run read 112,872 input tokens, and the cache held 112,827 and 75,218 of them. With no cached tokens, the run costs about $0.0118.
 
 The uncached cost gives each input token the full input price. Thus the cache does not change it, and the cost gate uses it. If the baseline has no uncached cost, the report shows the cost gate as not checked. To add the uncached cost, save the baseline again.
@@ -322,6 +324,7 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - On 2026-12-13, new baselines of the writer, verifier and e2e suites include `answer_correct`. The judge passed each item run of these baselines.
    - In the first writer baseline run, the median latency of a turn was 1.8 s, and the latency gate failed. The writer runs before and after it had 1.2 s to 1.3 s.
    - The runner saved that baseline although a gate failed. The writer baseline comes from a later run that passed each gate.
+   - Now the runner does not save a baseline from a run with a failed gate.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work

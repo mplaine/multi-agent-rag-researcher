@@ -106,6 +106,23 @@ def item_row(item_result: Any, trace_url: str | None) -> dict[str, Any]:
     }
 
 
+def save_baseline(
+    path: Path, metrics: dict[str, Any], gates: list[dict], facts: dict[str, Any]
+) -> str:
+    """Save the metrics of a run that has no invalid item run and no failed gate."""
+    if metrics["invalid_runs"]:
+        return "The baseline is not saved, because some item runs are invalid."
+    # A failed gate can be noise, for example a slow model API. Such a run must not loosen the gates.
+    if any(g["result"] == report.FAIL for g in gates):
+        return (
+            "The baseline is not saved, because a gate failed. "
+            f"To accept a planned change in a relative gate, delete {path.relative_to(ROOT)} and run again."
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report.baseline_data(metrics, facts), indent=2) + "\n")
+    return f"Baseline saved: {path.relative_to(ROOT)}"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     # The app reads these variables when Python imports it, so the runner sets them first.
@@ -239,14 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         for path in web_client.save():
             print(f"Recorded web results: {path.relative_to(ROOT)}")
     if args.save_baseline:
-        if metrics["invalid_runs"]:
-            print("The baseline is not saved, because some item runs are invalid.")
-        else:
-            baseline_path.parent.mkdir(parents=True, exist_ok=True)
-            baseline_path.write_text(
-                json.dumps(report.baseline_data(metrics, facts), indent=2) + "\n"
-            )
-            print(f"Baseline saved: {baseline_path.relative_to(ROOT)}")
+        print(save_baseline(baseline_path, metrics, gates, facts))
     return report.exit_code(metrics, gates)
 
 

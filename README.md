@@ -244,7 +244,7 @@ The runner has these options:
 
 -   `--items <id>,<id>` runs only these items of the dataset file of the suite, for example `evals/datasets/e2e.json`.
 -   `--record-web --trials 1` calls Tavily and records new web results.
--   `--save-baseline` saves the metrics to `evals/baselines/<suite>.json`. Later runs compare with this baseline. Save a baseline from a run on `main` with 3 trials.
+-   `--save-baseline` saves the metrics to `evals/baselines/<suite>.json`. Later runs compare with this baseline. Save a baseline from a run on `main` with 3 trials. The runner saves the baseline only when no item run is invalid and no gate fails. To accept a planned change in a relative gate, delete the baseline file and run again.
 
 To upload the reviewed items of each suite to the Langfuse dataset `rag-researcher/<suite>`, run this command:
 

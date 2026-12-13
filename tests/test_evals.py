@@ -490,6 +490,28 @@ def test_the_judge_cost_is_apart_from_the_cost_of_a_turn():
     assert metrics["judge_models"]["claude-haiku-5-5"]["input"] == 2000
 
 
+def test_a_baseline_needs_valid_runs_and_no_failed_gate(monkeypatch, tmp_path):
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    path = tmp_path / "baselines" / "writer.json"
+    metrics = report.compute_metrics([make_row("a", 1)])
+    facts = {"Date": "2026-12-13 17:00 UTC", "Git commit": "abc1234"}
+    failed = report.gate("Median latency of a turn", 1.8, "1.8 s", "<= 1.4 s", False)
+    passed = report.gate("Median latency of a turn", 1.2, "1.2 s", "<= 1.4 s", True)
+
+    message = run.save_baseline(path, metrics, [passed, failed], facts)
+    assert message.startswith("The baseline is not saved, because a gate failed.")
+    assert not path.exists()
+
+    invalid = metrics | {"invalid_runs": 1}
+    assert "invalid" in run.save_baseline(path, invalid, [passed], facts)
+    assert not path.exists()
+
+    assert run.save_baseline(path, metrics, [passed], facts) == (
+        "Baseline saved: baselines/writer.json"
+    )
+    assert json.loads(path.read_text())["median_latency_s"] == 10.0
+
+
 def test_gates_and_exit_codes():
     metrics = report.compute_metrics([make_row("a", 1, passed=False)])
     gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, None)}
