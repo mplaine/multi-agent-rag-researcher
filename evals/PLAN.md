@@ -193,8 +193,10 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 ### Judge calibration
 
 1. Label 30 to 50 real outputs by hand for each judge. Include outputs that pass and outputs that fail.
-2. Keep each set of labels in the Langfuse dataset `judge-calibration/<score>`.
+2. Keep each set of labels in the Langfuse dataset `judge-calibration/<score>`. Git keeps the labels in `evals/calibration/<score>.json`, as it keeps the datasets.
 3. Accept a judge when it agrees with the labels for 85% of the items or more, in each outcome class.
+
+To run one judge on its labels, use `uv run python -m evals.calibrate --judge <score>`. The command prints the agreement in each class, each mismatch, the invalid runs and the judge cost. It does not accept a judge while some labels are not reviewed.
 
 ## 6. Metrics and gates
 
@@ -300,6 +302,11 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - In the first orchestrator baseline run, the model wrote the refusal with a curly apostrophe in 1 of 6 S8 runs. The `refusal_exact` check now accepts a curly apostrophe.
    - Each of the five suites has a baseline from 3 trials. Section 8 gives these runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
+   - On 2026-12-13, the judge code and the `answer_correct` judge exist. The suites do not use a judge before its calibration.
+   - The draft labels of `answer_correct` have 41 items: 24 pass labels and 17 fail labels. A model proposed the labels.
+   - Some items are real answers and drafts of the eval runs. Some are reviewed drafts of the verifier dataset.
+   - The other items are real answers with one seeded change.
+   - Real answers that fail are rare, so the seeded changes add most of the fail labels.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
@@ -325,8 +332,10 @@ evals/
 ├── verifier.py           # The task of the verifier suite, with seeded drafts
 ├── web.py                # The replay and the record of the web search
 ├── report.py             # The metrics, the gates and the run report
+├── calibrate.py          # Runs one judge on its labels
 ├── sync_datasets.py      # Uploads the dataset files to Langfuse
 ├── datasets/             # One reviewed JSON file for each suite
+├── calibration/          # The labels of each judge
 ├── baselines/            # The metrics of main for each suite
 ├── fixtures/
 │   ├── evidence/         # Frozen evidence packs
@@ -334,7 +343,7 @@ evals/
 ├── reports/              # Run reports, which Git ignores
 └── evaluators/
     ├── code.py           # The code checks
-    └── judges.py         # The Claude Haiku 5.5 judges, in phase 4
+    └── judges.py         # The Claude Haiku 5.5 judges
 ```
 
 ## 12. Decision record
