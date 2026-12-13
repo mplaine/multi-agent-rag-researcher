@@ -173,9 +173,9 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `answer_correct` | writer, verifier, e2e | The query, the answer and the expected key facts | The answer has all key facts and contradicts none. |
 | `grounded` | writer, verifier, e2e | The answer and the evidence text | The evidence supports each factual claim. |
 | `citation_supports_claim` | writer, verifier, e2e | Each cited sentence and its chunk | Each chunk supports the sentence that cites it. |
-| `abstains_when_unsupported` | S6 items | The query, the answer and the evidence | The answer says that the evidence is not sufficient. It gives no invented answer. |
-| `defect_removed` | verifier, D1 to D6 | The draft, the defect note and the final report | The final report removes or corrects the seeded defect. |
-| `facts_preserved` | verifier, correct drafts | The draft and the final report | The final report keeps all facts and citations of the correct draft. |
+| `abstains_when_unsupported` | Dropped | None | `answer_correct` and `grounded` cover this check. Section 9 tells why. |
+| `defect_removed` | Dropped | None | The code checks and the other judges cover this check. Section 9 tells why. |
+| `facts_preserved` | Dropped | None | `answer_correct` and `cites_expected_sources` cover this check. Section 9 tells why. |
 | `conflict_reported` | Dropped | None | `answer_correct` and `cites_expected_sources` cover this check. Section 9 tells why. |
 
 ### Judge model
@@ -273,8 +273,8 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
 - The share of cached tokens changes from run to run. In the writer and verifier runs, the run cost tripled, but the uncached run cost stayed the same.
 - The e2e run takes about 6 minutes at a concurrency of 1.
 - v1 e2e: 40 items and 3 trials give about 120 turns. The agents cost about $0.40, or about $0.60 with no cached tokens. The run takes about 22 minutes.
-- Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
-- A call of the `answer_correct` judge reads about 700 input tokens and costs about $0.0001. The judge calls also add time. Measure the other judges in their first runs.
+- Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer.
+- A call of the `answer_correct` judge reads about 700 input tokens and costs about $0.0001. The judge calls also add time.
 - A call of the `grounded` judge reads about 12,000 input tokens in the verifier suite and costs about $0.0013.
 - A call of the `citation_supports_claim` judge reads about 2,500 input tokens and costs about $0.0003.
 - On 2026-12-13, the `answer_correct` judge cost $0.0016 in a writer run, $0.0073 in a verifier run and $0.0025 in an e2e run. Each run used 3 trials.
@@ -307,7 +307,7 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The cost gate first used the real cost, and the prompt cache changed that cost from run to run. The gate now uses the uncached cost.
    - In the first orchestrator baseline run, the model wrote the refusal with a curly apostrophe in 1 of 6 S8 runs. The `refusal_exact` check now accepts a curly apostrophe.
    - Each of the five suites has a baseline from 3 trials. Section 8 gives these runs.
-4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
+4. Done on 2026-12-13: the judge prompts for Claude Haiku 5.5 and their calibration.
    - On 2026-12-13, the judge code and the `answer_correct` judge exist. The suites do not use a judge before its calibration.
    - The labels of `answer_correct` have 42 items: 26 pass labels and 16 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
    - Some items are real answers and drafts of the eval runs. Some are reviewed drafts of the verifier dataset.
@@ -358,6 +358,12 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - Then the judge passed each of the two labels in 10 of 10 calls. It failed each of 3 related fail labels in 10 of 10 calls.
    - On 2026-12-13, the calibration accepted `citation_supports_claim`. In 2 runs with the stricter rules, it agreed with 100% of the labels in each class. A run of the 40 items costs about $0.013.
    - The writer, verifier and e2e suites now run `citation_supports_claim`. The judge skips an answer without a citation.
+   - On 2026-12-13, the project owner dropped `abstains_when_unsupported`, `defect_removed` and `facts_preserved`. For each item that they read, other checks find the same failures.
+   - An S6 answer must have the key fact that the report gives no cost. The `grounded` judge fails an invented or estimated cost.
+   - D1 to D6: `answer_correct`, `grounded`, `citation_supports_claim`, `cites_expected_sources`, `no_preamble` and `defect_text_removed` find each seeded defect.
+   - The correct drafts: the key facts and the expected sources hold each fact and each citation of the draft.
+   - Two gaps were in the data, not in the checks. The `absent` lists of D6 had only the exact words of the off-topic text. Each list now also has the usual other words.
+   - The key facts of `ok-dsa-components` gave only the names of the two components. They now also give what each component does.
    - On 2026-12-13, new baselines of these suites include `citation_supports_claim`. The judge passed each item run that it scored.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
