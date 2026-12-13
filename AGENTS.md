@@ -43,3 +43,11 @@ Examples:
 - `fix(llm): stop the extra request at the end of the tool loop`
 - `build(deps): declare pydantic as a direct dependency`
 - `test: add tests for the evidence and the memory`
+
+## Branches
+
+After you merge a branch into `main` and push `main`, delete the local branch. You need no approval for this step.
+
+1. Switch to `main`.
+2. Run `git branch -d <branch>`. Git deletes the branch only when `main` contains all of its commits.
+3. If Git refuses, for example because a worktree uses the branch, keep the branch and tell the user why.
