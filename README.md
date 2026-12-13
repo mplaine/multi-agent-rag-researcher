@@ -316,10 +316,17 @@ The tests use fake model replies, fake embeddings, an in-memory Qdrant and a tem
 
 ## Credits and license
 
-This project is a fork of [ayoolaolafenwa/multi-agent-rag-researcher](https://github.com/ayoolaolafenwa/multi-agent-rag-researcher). Ayoola Olafenwa wrote the original project. Markku Laine maintains this fork. The fork adds these changes:
+This project is a fork of [ayoolaolafenwa/multi-agent-rag-researcher](https://github.com/ayoolaolafenwa/multi-agent-rag-researcher) by Ayoola Olafenwa.
+The original project holds the orchestrator, the worker agents, the Qdrant retrieval, the Tavily web search, the SQLite memory and the Gradio UI.
 
--   The agents use LangChain `create_agent`.
--   The app sends traces to Langfuse.
--   The `evals/` folder holds an evaluation harness for the agents.
+Markku Laine maintains this fork. The fork takes the project from a demo toward a production-ready product that a team can maintain, test and measure. These are the main changes:
+
+-   Structure: The code is an installable package in `src/rag_researcher/`. One module holds the configuration, and the agents pass typed evidence.
+-   Dependencies: uv installs the pinned versions from `uv.lock`. The apps read the API keys from a `.env` file.
+-   Agents: The agents use LangChain `create_agent`, so they can use a model from another provider. Fixes to the prompts make the citations match the evidence and keep a disagreement between sources in the answer.
+-   Code quality: Ruff, Pyright and pre-commit check each commit. `AGENTS.md` gives the rules for coding agents, such as the commit format.
+-   Tests: The pytest tests use fake models, so they need no API keys.
+-   Observability: The app sends traces of the agents and the model calls to Langfuse.
+-   Evaluation: The `evals/` folder holds five evaluation suites with reviewed datasets, code checks, gates and baselines.
 
 The project uses the MIT License. The [LICENSE](LICENSE) file keeps the copyright notice of the original project, because the license requires it.
