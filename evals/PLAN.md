@@ -176,7 +176,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `abstains_when_unsupported` | S6 items | The query, the answer and the evidence | The answer says that the evidence is not sufficient. It gives no invented answer. |
 | `defect_removed` | verifier, D1 to D6 | The draft, the defect note and the final report | The final report removes or corrects the seeded defect. |
 | `facts_preserved` | verifier, correct drafts | The draft and the final report | The final report keeps all facts and citations of the correct draft. |
-| `conflict_reported` | S11 items | The answer and the evidence | The answer names the disagreement and cites both sources. |
+| `conflict_reported` | Dropped | None | `answer_correct` and `cites_expected_sources` cover this check. Section 9 tells why. |
 
 ### Judge model
 
@@ -340,6 +340,10 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - Each turn of the writer, verifier and e2e suites now records the evidence text of the agents. The `grounded` judge scores the last turn on that text.
    - The judge skips a turn without evidence. In the e2e suite, 6 of the 30 item runs have no evidence.
    - On 2026-12-13, new baselines of the writer, verifier and e2e suites include `grounded`. The judge passed each item run that it scored.
+   - On 2026-12-13, the project owner dropped `conflict_reported`. Two S11 items have sources that disagree, and each already has the same checks.
+   - The key facts of `answer_correct` give each value with its source. They also need the answer to name the disagreement.
+   - The `cites_expected_sources` code check needs the PDF citation and the web URL in the answer.
+   - A new item with sources that disagree needs these key facts and these expected sources.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
