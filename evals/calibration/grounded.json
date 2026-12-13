@@ -544,9 +544,9 @@
     }
   },
   {
-    "id": "seeded-s2-release-date",
+    "id": "seeded-s2-languages",
     "input": {
-      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. Google DeepMind released Gemma 3 in March 2025. [Gemma 3 Technical Report.pdf p.3]",
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. Gemma 3 supports more than 140 languages. [Gemma 3 Technical Report.pdf p.3]",
       "evidence_pack": "s2-gemma3-27b-training-tokens"
     },
     "expected_output": {
@@ -555,9 +555,7 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
-      "reviewer": "Markku Laine",
-      "review_date": "2026-12-13",
-      "review_note": "The added claim is true, but no source gives the release date."
+      "review_note": "The added claim is true, but no source gives a number of languages. The abstract says only that Gemma 3 has a wider coverage of languages."
     }
   },
   {
