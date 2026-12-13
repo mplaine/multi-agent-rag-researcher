@@ -45,10 +45,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def load_items(suite: str, item_ids: str | None) -> tuple[Path, list[dict[str, Any]]]:
-    path = EVALS_DIR / "datasets" / f"{suite}.jsonl"
-    records = [
-        json.loads(line) for line in path.read_text().splitlines() if line.strip()
-    ]
+    path = EVALS_DIR / "datasets" / f"{suite}.json"
+    records = json.loads(path.read_text())
     if item_ids:
         wanted = set(item_ids.split(","))
         records = [record for record in records if record["id"] in wanted]

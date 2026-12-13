@@ -22,7 +22,7 @@ def sync_suite(client: Any, suite: str) -> str:
     except NotFoundError:
         client.create_dataset(
             name=name,
-            description=f"The reviewed items of evals/datasets/{suite}.jsonl.",
+            description=f"The reviewed items of evals/datasets/{suite}.json.",
         )
         existing = []
 
@@ -69,7 +69,7 @@ def main() -> int:
 
     load_environment()
     client = get_client()
-    for path in sorted((EVALS_DIR / "datasets").glob("*.jsonl")):
+    for path in sorted((EVALS_DIR / "datasets").glob("*.json")):
         print(sync_suite(client, path.stem))
     return 0
 

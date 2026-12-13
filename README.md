@@ -230,7 +230,7 @@ uv run python -m evals.run --suite e2e --trials 3
 
 The runner has these options:
 
--   `--items <id>,<id>` runs only these items of `evals/datasets/e2e.jsonl`.
+-   `--items <id>,<id>` runs only these items of `evals/datasets/e2e.json`.
 -   `--record-web --trials 1` calls Tavily and records new web results.
 -   `--save-baseline` saves the metrics as the baseline that later runs compare with.
 

@@ -44,8 +44,8 @@ The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
 - Add one command for all suites: `uv run python -m evals.run --suite <suite> --trials <n>`. The suites are `retriever`, `writer`, `verifier`, `orchestrator` and `e2e`.
 - Two options change a run. `--record-web` records new web results, and `--save-baseline` saves the metrics as the baseline of the suite.
 - `--items` runs only the items with these IDs, for example to record the web results of one item.
-- Keep each dataset as a JSONL file in `evals/datasets/`. Git keeps the reviewed truth.
-- The runner gives the JSONL items to `run_experiment` as local data.
+- Keep each dataset as one JSON file in `evals/datasets/`. The file holds an array of items with an indent of 2 spaces. Then a person can read and review each field. Git keeps the reviewed truth.
+- The runner gives the items to `run_experiment` as local data.
 - `uv run python -m evals.sync_datasets` uploads the reviewed items of each file to the Langfuse dataset `rag-researcher/<suite>`. It skips the draft items, and it archives each other item of the Langfuse dataset. The ID of a Langfuse item is `<suite>-<item id>`, because Langfuse needs an item ID that is unique in the project.
 - Langfuse records each item as a trace, and each evaluator result as a score on that trace. Run-level evaluators record the aggregates on the dataset run.
 - The e2e task returns the final answer and the state of the turn. The LangChain helpers `collect_runs` and `get_usage_metadata_callback` record the tool calls and the token counts. Thus the code checks do not read the trace from Langfuse.
@@ -136,6 +136,7 @@ Each dataset item has these fields:
 - `input`: the user turns, as a list of strings.
 - `expected_output`: the key facts, the expected route, the expected tools and the expected citations.
 - `metadata`: the scenario ID, the defect ID for a verifier item, `web_dependent`, the reviewer and the review date.
+- `metadata.review_note`: an optional note for the reviewer. JSON has no comments, so this field holds them.
 
 A model can write the first draft of an item. The project owner reviews each expected output before the item goes into a dataset, because a drafted expected output is not ground truth.
 
@@ -280,8 +281,8 @@ evals/
 ├── e2e.py                # The task of the e2e suite
 ├── web.py                # The replay and the record of the web search
 ├── report.py             # The metrics, the gates and the run report
-├── sync_datasets.py      # Uploads the JSONL files to Langfuse
-├── datasets/             # One reviewed JSONL file for each suite
+├── sync_datasets.py      # Uploads the dataset files to Langfuse
+├── datasets/             # One reviewed JSON file for each suite
 ├── baselines/            # The metrics of main for each suite
 ├── fixtures/
 │   ├── evidence/         # Frozen evidence packs
@@ -305,3 +306,9 @@ The project owner made these decisions on 2026-12-12:
 | The reviewer of the expected outputs | The project owner | 4 |
 | The online judges and the feedback buttons | Later work | 10 |
 | The run report | Each run gives a report to the person who runs it | 7 |
+
+The project owner made this decision on 2026-12-13:
+
+| Decision | Choice | Section |
+|---|---|---|
+| The format of the dataset files | One indented JSON array for each suite, not JSONL | 3, 4 |

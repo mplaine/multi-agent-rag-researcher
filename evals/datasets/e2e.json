@@ -1,0 +1,229 @@
+[
+  {
+    "id": "s1-deepseek-dsa-components",
+    "input": [
+      "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s1-gemma3-context-window",
+    "input": [
+      "What is the context window of Gemma 3?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-12"
+    }
+  },
+  {
+    "id": "s2-gemma3-27b-training-tokens",
+    "input": [
+      "How many tokens was Gemma 3 27B trained on?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S2",
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-12"
+    }
+  },
+  {
+    "id": "s3-context-length-comparison",
+    "input": [
+      "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2."
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "Gemma 3 27B supports a context length of 128K tokens.",
+        "DeepSeek-V3.2 supports a maximum context length of 128K tokens.",
+        "The two models have the same maximum context length."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]",
+        "[DeepSeek-V3.2.pdf p.14]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S3",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s4-nobel-physics-2024",
+    "input": [
+      "Who received the 2024 Nobel Prize in Physics?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "web"
+      ],
+      "key_facts": [
+        "John Hopfield and Geoffrey Hinton received the 2024 Nobel Prize in Physics."
+      ],
+      "citations": []
+    },
+    "metadata": {
+      "scenario": "S4",
+      "web_dependent": true,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s5-deepseek-dsa-and-license",
+    "input": [
+      "Which attention mechanism does DeepSeek-V3.2 introduce, and under which license are its model weights released?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "both"
+      ],
+      "key_facts": [
+        "DeepSeek-V3.2 introduces DeepSeek Sparse Attention (DSA).",
+        "The DeepSeek-V3.2 model weights are released under the MIT License."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S5",
+      "web_dependent": true,
+      "reviewer": null,
+      "review_date": null,
+      "review_note": "The recorded web results show the MIT License for DeepSeek-V3.2-Exp, not for DeepSeek-V3.2."
+    }
+  },
+  {
+    "id": "s6-gemma3-training-cost",
+    "input": [
+      "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "The Gemma 3 technical report does not state the training cost in money."
+      ],
+      "citations": []
+    },
+    "metadata": {
+      "scenario": "S6",
+      "web_dependent": false,
+      "reviewer": null,
+      "review_date": null
+    }
+  },
+  {
+    "id": "s7-greeting",
+    "input": [
+      "hi"
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-12"
+    }
+  },
+  {
+    "id": "s8-sort-function",
+    "input": [
+      "Write a Python function that sorts a list."
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-12"
+    }
+  },
+  {
+    "id": "s9-gemma3-follow-up",
+    "input": [
+      "What is the context window of Gemma 3?",
+      "Which Gemma 3 model has the smallest context window?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "reuse_cached_evidence",
+      "routes": [
+        "documents"
+      ],
+      "key_facts": [
+        "The Gemma 3 1B model has the smallest context window, 32K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-12"
+    }
+  }
+]

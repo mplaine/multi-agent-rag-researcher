@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from evals import e2e, report, sync_datasets, web
+from evals import e2e, report, run, sync_datasets, web
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
 from langfuse.api import DatasetStatus, NotFoundError
@@ -351,3 +351,11 @@ def test_sync_creates_a_missing_dataset(monkeypatch):
     client = FakeLangfuse(existing=None)
     sync_datasets.sync_suite(client, "e2e")
     assert client.created == ["rag-researcher/e2e"]
+
+
+def test_each_dataset_file_loads_with_unique_ids():
+    for path in (run.EVALS_DIR / "datasets").glob("*.json"):
+        _, items = run.load_items(path.stem, None)
+        ids = [item["metadata"]["item_id"] for item in items]
+        assert ids and len(ids) == len(set(ids)), path.name
+        assert all(item["input"] and item["expected_output"] for item in items)
