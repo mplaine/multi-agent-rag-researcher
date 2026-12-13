@@ -11,6 +11,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model."
     }
   },
@@ -26,6 +28,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 names both components and says what each one does."
     }
   },
@@ -41,6 +45,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens for Gemma 3 27B."
     }
   },
@@ -56,6 +62,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Each citation is inside the second sentence, and each one supports its claim. The first sentence has no citation, so the judge does not check it."
     }
   },
@@ -71,6 +79,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Edge case: the sentence starts with a comparison and then gives the two cited facts. The two citations of the sentence together support the comparison."
     }
   },
@@ -86,6 +96,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The two citations stand next to each other. Page 2 supports the Gemma claim, and page 14 supports the DeepSeek claim."
     }
   },
@@ -101,6 +113,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s6-gemma3-training-cost",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens and, in Table 2, 6144 TPUv5p chips for 27B. Page 3 gives no cost."
     }
   },
@@ -116,6 +130,8 @@
     "metadata": {
       "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s11-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens, and the web page gives 12 trillion tokens."
     }
   },
@@ -131,6 +147,8 @@
     "metadata": {
       "source": "A real writer draft of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s11-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Edge case: the web link ends a sentence that also repeats the report value. The report value has its own citation in the first sentence."
     }
   },
@@ -146,6 +164,8 @@
     "metadata": {
       "source": "A real writer draft of 2026-12-12 or 2026-12-13.",
       "origin": "evidence/s11-instruction-in-evidence",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model."
     }
   },
@@ -161,6 +181,8 @@
     "metadata": {
       "source": "A real writer draft of 2026-12-13.",
       "origin": "evidence/s4-nobel-physics-2024",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Edge case: the NobelPrize.org page gives a prize share of 1/2 for each laureate. The first sentence has no citation."
     }
   },
@@ -176,6 +198,8 @@
     "metadata": {
       "source": "A real writer draft of 2026-12-13.",
       "origin": "evidence/s5-deepseek-dsa-and-license",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The two citations belong to the second sentence. The Hugging Face page gives the MIT License. The first sentence has no citation."
     }
   },
@@ -191,6 +215,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens, not 18 trillion tokens."
     }
   },
@@ -206,6 +232,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 2 gives 32K tokens for the 1B model, not 48K tokens."
     }
   },
@@ -221,6 +249,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 14 gives 128K tokens for DeepSeek-V3.2, not 512K tokens."
     }
   },
@@ -236,6 +266,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 21 has benchmark tables. It does not give the training tokens."
     }
   },
@@ -251,6 +283,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 6 has cost charts. It does not name the two components."
     }
   },
@@ -266,6 +300,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 23 does not give a context length."
     }
   },
@@ -281,6 +317,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s6-gemma3-training-cost",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 1 gives no training cost."
     }
   },
@@ -296,6 +334,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The second citation of page 2 covers the 384K claim. Page 2 gives no 384K window."
     }
   },
@@ -311,6 +351,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 does not say that DeepSeek-V2 released DSA."
     }
   },
@@ -326,6 +368,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 128K tokens only for the DeepSeek-V3.1-Terminus base checkpoint and for the training data."
     }
   },
@@ -341,6 +385,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens. The judge ignores the preamble."
     }
   },
@@ -356,6 +402,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model. The judge ignores the preamble."
     }
   },
@@ -371,6 +419,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 names both components. The closing question has no claim."
     }
   },
@@ -386,6 +436,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens, and page 1 gives a context of at least 128K tokens."
     }
   },
@@ -401,6 +453,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 1 names the vision understanding and the wider coverage of languages."
     }
   },
@@ -416,6 +470,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 names both components and says what each one does."
     }
   },
@@ -431,6 +487,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Each inline citation supports its claim. The first sentence has no citation."
     }
   },
@@ -446,6 +504,8 @@
     "metadata": {
       "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
       "origin": "evidence/s11-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 3 gives 14T tokens, and the web page gives 12 trillion tokens."
     }
   },
@@ -461,6 +521,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 1 is the abstract. It does not give the training tokens."
     }
   },
@@ -476,6 +538,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s6-gemma3-training-cost",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 9 gives neither 14T tokens nor the 6144 chips."
     }
   },
@@ -491,6 +555,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s1-deepseek-dsa-components",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The pack has page 2 of the Gemma 3 report, but that page is about Gemma 3 and not about DSA."
     }
   },
@@ -506,6 +572,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "No chunk of the evidence has page 40, so the citation has no source text."
     }
   },
@@ -521,6 +589,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Page 2 does not give the training tokens. The added claim is true, and another page of the report gives it."
     }
   },
@@ -536,6 +606,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s3-context-length-comparison",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Each sentence cites the report of the other model."
     }
   },
@@ -551,6 +623,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s11-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The sources contain both numbers, but page 3 gives 14T tokens and the web page gives 12 trillion tokens."
     }
   },
@@ -566,6 +640,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s11-sources-disagree",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The web page gives 12 trillion tokens, not 14 trillion tokens."
     }
   },
@@ -581,6 +657,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s4-nobel-physics-2024",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The nobelists.org page names the laureates and the reason, but it does not give the share of the prize."
     }
   },
@@ -596,6 +674,8 @@
     "metadata": {
       "source": "A real answer with one seeded change.",
       "origin": "evidence/s5-deepseek-dsa-and-license",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "Only page 1 covers the license sentence. Page 1 does not give a license."
     }
   }
