@@ -50,8 +50,12 @@ def usage_cost(model: str, counts: dict[str, int]) -> float | None:
     return dollars / 1_000_000
 
 
-def turn_cost(turn: dict[str, Any]) -> float:
-    return sum(usage_cost(model, c) or 0 for model, c in turn["usage"].items())
+def turn_cost(turn: dict[str, Any], *, cache: bool = True) -> float:
+    """Return the cost of a turn. If cache is False, each input token has the input price."""
+    return sum(
+        usage_cost(model, c if cache else c | {"cached": 0}) or 0
+        for model, c in turn["usage"].items()
+    )
 
 
 def run_passed(row: dict[str, Any]) -> bool:
@@ -126,6 +130,13 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
             if valid_turns
             else None
         ),
+        # The cost gate uses this cost, because the OpenAI prompt cache does not change it.
+        # On 2026-12-13, a writer run cost $0.0016 with a warm cache and $0.0050 with a cold cache.
+        "mean_uncached_cost_per_turn": (
+            sum(turn_cost(turn, cache=False) for turn in valid_turns) / len(valid_turns)
+            if valid_turns
+            else None
+        ),
         "total_cost": sum(usage["cost"] or 0 for usage in models.values()),
         "models": dict(models),
         "unknown_prices": sorted(m for m, u in models.items() if u["cost"] is None),
@@ -178,7 +189,7 @@ def check_gates(metrics: dict[str, Any], baseline: dict[str, Any] | None) -> lis
     relative += [
         (label, metrics[key], (baseline or {}).get(key), fmt, None)
         for key, label, fmt in (
-            ("mean_cost_per_turn", "Mean cost of a turn", dollars),
+            ("mean_uncached_cost_per_turn", "Mean uncached cost of a turn", dollars),
             ("median_latency_s", "Median latency of a turn", seconds),
         )
     ]
@@ -208,7 +219,13 @@ def exit_code(metrics: dict[str, Any], gates: list[dict]) -> int:
 
 
 def baseline_data(metrics: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
-    keys = ("pass_rates", "task_success", "pass_k", "mean_cost_per_turn")
+    keys = (
+        "pass_rates",
+        "task_success",
+        "pass_k",
+        "mean_cost_per_turn",
+        "mean_uncached_cost_per_turn",
+    )
     return {
         "created": facts["Date"],
         "git_commit": facts["Git commit"],
@@ -315,6 +332,11 @@ def render(
             ]
             for key, label, fmt in (
                 ("mean_cost_per_turn", "Mean cost of a turn", dollars),
+                (
+                    "mean_uncached_cost_per_turn",
+                    "Mean uncached cost of a turn",
+                    dollars,
+                ),
                 ("median_latency_s", "Median latency of a turn", seconds),
             )
         ]

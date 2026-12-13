@@ -486,17 +486,37 @@ def test_gates_and_exit_codes():
 
     baseline = {
         "pass_rates": {"no_preamble": 1.0},
-        "mean_cost_per_turn": 0.0001,
+        "mean_uncached_cost_per_turn": 0.0001,
         "median_latency_s": 10.0,
     }
     gates = {g["gate"]: g["result"] for g in report.check_gates(metrics, baseline)}
     assert gates["no_preamble pass rate"] == report.FAIL
-    assert gates["Mean cost of a turn"] == report.FAIL
+    assert gates["Mean uncached cost of a turn"] == report.FAIL
     assert gates["Median latency of a turn"] == report.PASS
     assert report.exit_code(metrics, report.check_gates(metrics, baseline)) == 1
 
     invalid = report.compute_metrics([make_row("a", 1, invalid="APIError: down")])
     assert report.exit_code(invalid, report.check_gates(invalid, None)) == 2
+
+
+def test_the_cost_gate_ignores_the_prompt_cache():
+    def run_with(cached: int) -> dict[str, Any]:
+        usage = {"gpt-6-luna": {"input": 1000, "cached": cached, "output": 100}}
+        return report.compute_metrics(
+            [make_row("a", 1, turns=[make_turn(usage=usage)])]
+        )
+
+    warm, cold = run_with(cached=900), run_with(cached=0)
+    # The real cost keeps the cache discount: (100 * 0.10 + 900 * 0.01 + 100 * 0.50) / 1e6.
+    assert warm["mean_cost_per_turn"] == pytest.approx(0.000069)
+    assert cold["mean_cost_per_turn"] == pytest.approx(0.00015)
+    assert warm["mean_uncached_cost_per_turn"] == pytest.approx(0.00015)
+    assert cold["mean_uncached_cost_per_turn"] == pytest.approx(0.00015)
+
+    baseline = report.baseline_data(warm, {"Date": "d", "Git commit": "c"})
+    gates = {g["gate"]: g["result"] for g in report.check_gates(cold, baseline)}
+    assert gates["Mean uncached cost of a turn"] == report.PASS
+    assert "Mean cost of a turn" not in gates
 
 
 def test_report_lists_failed_and_invalid_item_runs():
