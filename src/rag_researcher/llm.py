@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import Any
@@ -19,6 +20,18 @@ from langchain_core.tools import BaseTool
 from langfuse.langchain import CallbackHandler
 
 from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
+
+# The model sometimes wraps citations in its private markup. An example is
+# "\ue200cite\ue202[A.pdf p.3]\ue202[Title](https://a.example)\ue201".
+# The app shows plain text, so the code keeps the citations and removes the markup.
+PRIVATE_MARKUP = re.compile("\ue200[^\ue201\ue202]*\ue202([^\ue201]*)\ue201")
+PRIVATE_MARKS = re.compile("[\ue200-\ue202]")
+
+
+def strip_private_markup(text: str) -> str:
+    """Replace each block of private markup with its citations, separated by spaces."""
+    text = PRIVATE_MARKUP.sub(lambda block: block[1].replace("\ue202", " "), text)
+    return PRIVATE_MARKS.sub("", text)
 
 
 # Create the chat model on first use. The provider reads its API key from the environment.
@@ -90,4 +103,4 @@ def run_agent(
         )
     except ModelCallLimitExceededError:
         return None
-    return result["messages"][-1].text
+    return strip_private_markup(result["messages"][-1].text)

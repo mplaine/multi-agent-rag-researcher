@@ -84,6 +84,21 @@ def test_text_reply_ends_the_run(use_model):
     assert model.request_names == ["test-step"]
 
 
+def test_reply_keeps_the_citations_and_loses_the_private_markup(use_model):
+    # The markup comes from a real draft of the writer in the e2e run of 2026-12-13.
+    reply = (
+        "MIT License. \ue200cite\ue202[DeepSeek-V3.2.pdf p.3]\ue202"
+        "[Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3.2)\ue201"
+    )
+    use_model(AIMessage(content=reply))
+
+    assert run() == (
+        "MIT License. [DeepSeek-V3.2.pdf p.3] "
+        "[Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3.2)"
+    )
+    assert llm.strip_private_markup("A \ue200 B\ue201.") == "A  B."
+
+
 def test_tool_output_goes_back_to_the_model(use_model):
     model = use_model(tool_call("search", {"query": "gemma"}), AIMessage("answer"))
 
