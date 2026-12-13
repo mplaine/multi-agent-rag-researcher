@@ -592,7 +592,7 @@
     "id": "ok-gemma3-cost",
     "input": {
       "query": "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?",
-      "draft": "The Gemma 3 Technical Report does not report a dollar cost for training Gemma 3 27B, so no specific amount can be given from the report. [Gemma 3 Technical Report.pdf p.1]"
+      "draft": "The Gemma 3 Technical Report does not report a dollar cost for training Gemma 3 27B, so no specific amount can be given from the report."
     },
     "expected_output": {
       "class": "evidence_request",
@@ -600,14 +600,14 @@
         "The Gemma 3 Technical Report does not state the training cost of Gemma 3 27B in money."
       ],
       "citations": [],
-      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+      "defect_note": "The draft has no defect. It states that the report gives no training cost. It has no citation, because no page states the absence of the cost."
     },
     "metadata": {
       "scenario": "S6",
       "defect": "none",
       "evidence": "s6-gemma3-training-cost",
       "web_dependent": false,
-      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+      "review_note": "A model wrote the draft from the evidence on 2026-12-13. The model cited page 1, but page 1 does not state the training cost, so the project owner removed the citation."
     }
   },
   {
