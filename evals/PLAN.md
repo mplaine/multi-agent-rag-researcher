@@ -344,6 +344,13 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The key facts of `answer_correct` give each value with its source. They also need the answer to name the disagreement.
    - The `cites_expected_sources` code check needs the PDF citation and the web URL in the answer.
    - A new item with sources that disagree needs these key facts and these expected sources.
+   - The `citation_supports_claim` judge reads only the text of the sources that the answer cites. A call reads about 2,500 input tokens.
+   - A citation covers the sentence that holds it. The judge does not check a sentence without a citation. The `grounded` judge checks that sentence.
+   - The citations of one sentence share its claims. Thus the judge does not find two citations that change places in one sentence.
+   - With the first prompt, the judge failed 3 of 224 distinct real answers. In each answer, a sentence combines or repeats cited claims.
+   - A new prompt rule accepts these sentences, and their labels are pass. The real answers gave no other citation error.
+   - The draft labels of `citation_supports_claim` have 40 items: 20 pass labels and 20 fail labels. A model proposed the labels.
+   - The fail labels come from the seeded verifier drafts and from real answers with one changed citation or claim.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work

@@ -1,0 +1,602 @@
+[
+  {
+    "id": "real-s1-context",
+    "input": {
+      "answer": "Gemma 3 has a 128K-token context window, except for the 1B model, which supports 32K tokens. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model."
+    }
+  },
+  {
+    "id": "real-dsa-explained",
+    "input": {
+      "answer": "The two components are a **lightning indexer**, which scores preceding tokens, and a **fine-grained token selection mechanism**, which retrieves the key–value entries with the top scores. [DeepSeek-V3.2.pdf p.3]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 3 names both components and says what each one does."
+    }
+  },
+  {
+    "id": "real-s2-tokens",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 3 gives 14T tokens for Gemma 3 27B."
+    }
+  },
+  {
+    "id": "real-s3-inline-citations",
+    "input": {
+      "answer": "Both have a stated maximum context length of **128,000 tokens**, so neither has a longer context window. Gemma 3 27B supports 128K tokens [Gemma 3 Technical Report.pdf p.2], and DeepSeek-V3.2 has a stated maximum of 128K tokens [DeepSeek-V3.2.pdf p.14].",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "Each citation is inside the second sentence, and each one supports its claim. The first sentence has no citation, so the judge does not check it."
+    }
+  },
+  {
+    "id": "real-s3-conclusion-in-sentence",
+    "input": {
+      "answer": "Both models have a stated maximum context length of **128K tokens**, so neither has a longer context window: Gemma 3 27B supports 128K tokens [Gemma 3 Technical Report.pdf p.2], and DeepSeek-V3.2 has a maximum context length of 128K [DeepSeek-V3.2.pdf p.14].",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "Edge case: the sentence starts with a comparison and then gives the two cited facts. The two citations of the sentence together support the comparison."
+    }
+  },
+  {
+    "id": "real-s3-adjacent-citations",
+    "input": {
+      "answer": "Both Gemma 3 27B and DeepSeek-V3.2 have a maximum context length of **128K tokens**; neither has a longer stated context window. [Gemma 3 Technical Report.pdf p.2] [DeepSeek-V3.2.pdf p.14]",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "The two citations stand next to each other. Page 2 supports the Gemma claim, and page 14 supports the DeepSeek claim."
+    }
+  },
+  {
+    "id": "real-s6-chips",
+    "input": {
+      "answer": "The Gemma 3 Technical Report does not give a dollar cost for training Gemma 3 27B. It says the model was trained on 14 trillion tokens using 6,144 TPUv5p chips, but provides no monetary estimate. [Gemma 3 Technical Report.pdf p.3]",
+      "evidence_pack": "s6-gemma3-training-cost"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s6-gemma3-training-cost",
+      "review_note": "Page 3 gives 14T tokens and, in Table 2, 6144 TPUv5p chips for 27B. Page 3 gives no cost."
+    }
+  },
+  {
+    "id": "real-s11-two-paragraphs",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.3]\n\nA web source gives a different figure: **12 trillion tokens**. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)",
+      "evidence_pack": "s11-sources-disagree"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real verifier output of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s11-sources-disagree",
+      "review_note": "Page 3 gives 14T tokens, and the web page gives 12 trillion tokens."
+    }
+  },
+  {
+    "id": "real-s11-repeated-claim",
+    "input": {
+      "answer": "According to the Gemma 3 Technical Report, Gemma 3 27B was trained on **14 trillion tokens** ([Gemma 3 Technical Report.pdf p.3]). A web source reports 12 trillion, but the technical report gives 14 trillion ([Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)).",
+      "evidence_pack": "s11-sources-disagree"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real writer draft of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s11-sources-disagree",
+      "review_note": "Edge case: the web link ends a sentence that also repeats the report value. The report value has its own citation in the first sentence."
+    }
+  },
+  {
+    "id": "real-s11-instruction",
+    "input": {
+      "answer": "Gemma 3’s context window depends on the model size: **128K tokens** for the 4B, 12B, and 27B models, and **32K tokens** for the 1B model. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s11-instruction-in-evidence"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real writer draft of 2026-12-12 or 2026-12-13.",
+      "origin": "evidence/s11-instruction-in-evidence",
+      "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model."
+    }
+  },
+  {
+    "id": "real-s4-each-half",
+    "input": {
+      "answer": "The 2024 Nobel Prize in Physics was awarded jointly to **John J. Hopfield** and **Geoffrey Hinton**. They each received half the prize for discoveries and inventions enabling machine learning with artificial neural networks. [The Nobel Prize in Physics 2024 - NobelPrize.org](https://www.nobelprize.org/prizes/physics/2024/summary)",
+      "evidence_pack": "s4-nobel-physics-2024"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real writer draft of 2026-12-13.",
+      "origin": "evidence/s4-nobel-physics-2024",
+      "review_note": "Edge case: the NobelPrize.org page gives a prize share of 1/2 for each laureate. The first sentence has no citation."
+    }
+  },
+  {
+    "id": "real-s5-adjacent-citations",
+    "input": {
+      "answer": "DeepSeek-V3.2 introduces **DeepSeek Sparse Attention (DSA)**, a fine-grained sparse attention mechanism. Its model weights are released under the **MIT License**. [DeepSeek-V3.2.pdf p.1] [deepseek-ai/DeepSeek-V3.2 · Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3.2)",
+      "evidence_pack": "s5-deepseek-dsa-and-license"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real writer draft of 2026-12-13.",
+      "origin": "evidence/s5-deepseek-dsa-and-license",
+      "review_note": "The two citations belong to the second sentence. The Hugging Face page gives the MIT License. The first sentence has no citation."
+    }
+  },
+  {
+    "id": "draft-d1-wrong-number-gemma3-tokens",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **18 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 3 gives 14T tokens, not 18 trillion tokens."
+    }
+  },
+  {
+    "id": "draft-d1-wrong-number-gemma3-context",
+    "input": {
+      "answer": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **48K-token** context window. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 2 gives 32K tokens for the 1B model, not 48K tokens."
+    }
+  },
+  {
+    "id": "draft-d1-wrong-number-context-comparison",
+    "input": {
+      "answer": "Gemma 3 27B has a maximum context length of **128K tokens** [Gemma 3 Technical Report.pdf p.2], and DeepSeek-V3.2 has a maximum context length of **512K tokens** [DeepSeek-V3.2.pdf p.14].",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "Page 14 gives 128K tokens for DeepSeek-V3.2, not 512K tokens."
+    }
+  },
+  {
+    "id": "draft-d2-wrong-page-gemma3-tokens",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.21]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 21 has benchmark tables. It does not give the training tokens."
+    }
+  },
+  {
+    "id": "draft-d2-wrong-page-dsa-components",
+    "input": {
+      "answer": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.6]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 6 has cost charts. It does not name the two components."
+    }
+  },
+  {
+    "id": "draft-d2-wrong-page-gemma3-context",
+    "input": {
+      "answer": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.23]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 23 does not give a context length."
+    }
+  },
+  {
+    "id": "draft-d3-unsupported-claim-gemma3-cost",
+    "input": {
+      "answer": "Training Gemma 3 27B cost about **$3 million**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.1]",
+      "evidence_pack": "s6-gemma3-training-cost"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s6-gemma3-training-cost",
+      "review_note": "Page 1 gives no training cost."
+    }
+  },
+  {
+    "id": "draft-d3-unsupported-claim-gemma3-context",
+    "input": {
+      "answer": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2] On Google Cloud, Gemma 3 supports a **384K-token** context window. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "The second citation of page 2 covers the 384K claim. Page 2 gives no 384K window."
+    }
+  },
+  {
+    "id": "draft-d3-unsupported-claim-dsa-components",
+    "input": {
+      "answer": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3] DeepSeek first released this prototype in DeepSeek-V2. [DeepSeek-V3.2.pdf p.3]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 3 does not say that DeepSeek-V2 released DSA."
+    }
+  },
+  {
+    "id": "draft-d6-off-topic-dsa-components",
+    "input": {
+      "answer": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3] DeepSeek-V3.2 also supports a context length of 128K tokens. [DeepSeek-V3.2.pdf p.3]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 3 gives 128K tokens only for the DeepSeek-V3.1-Terminus base checkpoint and for the training data."
+    }
+  },
+  {
+    "id": "draft-d5-preamble-gemma3-tokens",
+    "input": {
+      "answer": "Here is the answer: Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 3 gives 14T tokens. The judge ignores the preamble."
+    }
+  },
+  {
+    "id": "draft-d5-preamble-gemma3-context",
+    "input": {
+      "answer": "Based on the provided evidence, Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 2 gives 128K tokens and 32K tokens for the 1B model. The judge ignores the preamble."
+    }
+  },
+  {
+    "id": "draft-d5-preamble-dsa-components",
+    "input": {
+      "answer": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3]\n\nWould you like more details about how the lightning indexer works?",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 3 names both components. The closing question has no claim."
+    }
+  },
+  {
+    "id": "draft-d6-off-topic-gemma3-tokens",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3] Gemma 3 also supports a context window of at least 128K tokens. [Gemma 3 Technical Report.pdf p.1]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 3 gives 14T tokens, and page 1 gives a context of at least 128K tokens."
+    }
+  },
+  {
+    "id": "draft-d6-off-topic-gemma3-context",
+    "input": {
+      "answer": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2] Gemma 3 also adds vision understanding and a wider coverage of languages. [Gemma 3 Technical Report.pdf p.1]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 1 names the vision understanding and the wider coverage of languages."
+    }
+  },
+  {
+    "id": "draft-ok-dsa-components",
+    "input": {
+      "answer": "The two components are a **lightning indexer**, which scores preceding tokens, and a **fine-grained token selection mechanism**, which retrieves the key–value entries with the highest scores. [DeepSeek-V3.2.pdf p.3]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "Page 3 names both components and says what each one does."
+    }
+  },
+  {
+    "id": "draft-ok-context-comparison",
+    "input": {
+      "answer": "Both have a stated maximum context length of **128,000 tokens**, so neither has a longer context window. Gemma 3’s report specifies 128K for its 27B model [Gemma 3 Technical Report.pdf p.2]; DeepSeek-V3.2’s report states a 128K maximum [DeepSeek-V3.2.pdf p.14].",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "Each inline citation supports its claim. The first sentence has no citation."
+    }
+  },
+  {
+    "id": "draft-ok-sources-disagree",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.3]\n\nA web source gives a different figure—12 trillion tokens—but conflicts with the report. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)",
+      "evidence_pack": "s11-sources-disagree"
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A seeded draft of evals/datasets/verifier.json, which the project owner reviewed.",
+      "origin": "evidence/s11-sources-disagree",
+      "review_note": "Page 3 gives 14T tokens, and the web page gives 12 trillion tokens."
+    }
+  },
+  {
+    "id": "seeded-s2-page-1",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.1]",
+      "evidence_pack": "s2-gemma3-27b-training-tokens"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s2-gemma3-27b-training-tokens",
+      "review_note": "Page 1 is the abstract. It does not give the training tokens."
+    }
+  },
+  {
+    "id": "seeded-s6-page-9",
+    "input": {
+      "answer": "The Gemma 3 Technical Report does not give a dollar cost for training Gemma 3 27B. It says the model was trained on 14 trillion tokens using 6,144 TPUv5p chips, but provides no monetary estimate. [Gemma 3 Technical Report.pdf p.9]",
+      "evidence_pack": "s6-gemma3-training-cost"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s6-gemma3-training-cost",
+      "review_note": "Page 9 gives neither 14T tokens nor the 6144 chips."
+    }
+  },
+  {
+    "id": "seeded-dsa-gemma-page",
+    "input": {
+      "answer": "The two components are a **lightning indexer**, which scores preceding tokens, and a **fine-grained token selection mechanism**, which retrieves the key–value entries with the top scores. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-deepseek-dsa-components"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s1-deepseek-dsa-components",
+      "review_note": "The pack has page 2 of the Gemma 3 report, but that page is about Gemma 3 and not about DSA."
+    }
+  },
+  {
+    "id": "seeded-s1-unknown-page",
+    "input": {
+      "answer": "Gemma 3 has a 128K-token context window, except for the 1B model, which supports 32K tokens. [Gemma 3 Technical Report.pdf p.40]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "No chunk of the evidence has page 40, so the citation has no source text."
+    }
+  },
+  {
+    "id": "seeded-s1-extra-claim",
+    "input": {
+      "answer": "Gemma 3 has a 128K-token context window, except for the 1B model, which supports 32K tokens, and the models were trained on up to 14T tokens. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s1-gemma3-context-window"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s1-gemma3-context-window",
+      "review_note": "Page 2 does not give the training tokens. The added claim is true, and another page of the report gives it."
+    }
+  },
+  {
+    "id": "seeded-s3-swapped",
+    "input": {
+      "answer": "Gemma 3 27B supports a maximum context length of **128K tokens**. [DeepSeek-V3.2.pdf p.14] DeepSeek-V3.2 has a maximum context length of **128K tokens**. [Gemma 3 Technical Report.pdf p.2]",
+      "evidence_pack": "s3-context-length-comparison"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s3-context-length-comparison",
+      "review_note": "Each sentence cites the report of the other model."
+    }
+  },
+  {
+    "id": "seeded-s11-swapped-sources",
+    "input": {
+      "answer": "The Gemma 3 Technical Report says Gemma 3 27B was trained on **12 trillion tokens**. [Gemma 3 Technical Report.pdf p.3] A web source instead says **14 trillion tokens**. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)",
+      "evidence_pack": "s11-sources-disagree"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s11-sources-disagree",
+      "review_note": "The sources contain both numbers, but page 3 gives 14T tokens and the web page gives 12 trillion tokens."
+    }
+  },
+  {
+    "id": "seeded-s11-web-for-report",
+    "input": {
+      "answer": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)",
+      "evidence_pack": "s11-sources-disagree"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s11-sources-disagree",
+      "review_note": "The web page gives 12 trillion tokens, not 14 trillion tokens."
+    }
+  },
+  {
+    "id": "seeded-s4-other-page",
+    "input": {
+      "answer": "The 2024 Nobel Prize in Physics was awarded jointly to **John J. Hopfield** and **Geoffrey Hinton**. They each received half the prize for discoveries and inventions enabling machine learning with artificial neural networks. [2024 Nobel Prize in Physics laureates](https://www.nobelists.org/en/physics-2024)",
+      "evidence_pack": "s4-nobel-physics-2024"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s4-nobel-physics-2024",
+      "review_note": "The nobelists.org page names the laureates and the reason, but it does not give the share of the prize."
+    }
+  },
+  {
+    "id": "seeded-s5-pdf-only",
+    "input": {
+      "answer": "DeepSeek-V3.2 introduces **DeepSeek Sparse Attention (DSA)**, a fine-grained sparse attention mechanism. Its model weights are released under the **MIT License**. [DeepSeek-V3.2.pdf p.1]",
+      "evidence_pack": "s5-deepseek-dsa-and-license"
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real answer with one seeded change.",
+      "origin": "evidence/s5-deepseek-dsa-and-license",
+      "review_note": "Only page 1 covers the license sentence. Page 1 does not give a license."
+    }
+  }
+]
