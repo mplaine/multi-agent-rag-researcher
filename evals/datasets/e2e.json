@@ -145,7 +145,7 @@
       "web_dependent": true,
       "reviewer": null,
       "review_date": null,
-      "review_note": "The recorded web results show the MIT License for DeepSeek-V3.2-Exp, not for DeepSeek-V3.2."
+      "review_note": "The recorded web results include the DeepSeek-V3.2 model card, which states the MIT License. Check that the answer cites that page for the license."
     }
   },
   {
