@@ -1,10 +1,11 @@
 {
-  "created": "2026-12-13 08:47 UTC",
-  "git_commit": "5fd3e21",
+  "created": "2026-12-13 09:03 UTC",
+  "git_commit": "30bc00b",
   "pass_rates": {
     "citations_from_evidence": 1.0,
     "completed": 1.0,
     "final_is_verified": 1.0,
+    "no_extra_web_search": 1.0,
     "no_preamble": 1.0,
     "refusal_exact": 1.0,
     "route_correct": 1.0,
@@ -13,6 +14,6 @@
   },
   "task_success": 1.0,
   "pass_k": 1.0,
-  "mean_cost_per_turn": 0.003542806363636364,
-  "median_latency_s": 11.35
+  "mean_cost_per_turn": 0.0031615839393939397,
+  "median_latency_s": 11.09
 }
