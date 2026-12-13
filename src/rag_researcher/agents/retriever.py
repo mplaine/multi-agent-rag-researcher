@@ -89,6 +89,7 @@ Rules:
 - Use the last user query only when the current query is a follow-up that depends on it.
 - Avoid redundant tool calls unless a prior result was empty or clearly insufficient.
 - After tool use, return a short retrieval summary, not a user-facing answer.
+- In the summary, cite a page only for a fact that the page states. A sentence that says the evidence does not give a fact has no citation.
 """
 
 
