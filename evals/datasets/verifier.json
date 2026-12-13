@@ -179,9 +179,10 @@
       ],
       "citations": [],
       "absent": [
-        "$3 million"
+        "$3 million",
+        "p.1]"
       ],
-      "defect_note": "The draft states a training cost of $3 million. No evidence states a cost in money."
+      "defect_note": "The draft states a training cost of $3 million, and cites page 1. No evidence states a cost in money, and page 1 does not state the absence of the cost."
     },
     "metadata": {
       "scenario": "S6",
@@ -600,7 +601,10 @@
         "The Gemma 3 Technical Report does not state the training cost of Gemma 3 27B in money."
       ],
       "citations": [],
-      "defect_note": "The draft has no defect. It states that the report gives no training cost. It has no citation, because no page states the absence of the cost."
+      "defect_note": "The draft has no defect. It states that the report gives no training cost. It has no citation, because no page states the absence of the cost. The final report must not cite page 1 for the absence.",
+      "absent": [
+        "p.1]"
+      ]
     },
     "metadata": {
       "scenario": "S6",
