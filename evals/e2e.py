@@ -65,8 +65,8 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
                 {
                     "query": query,
                     "answer": state.final_answer,
-                    # The grounded judge reads the evidence text that the writer and the verifier read.
-                    "evidence": evidence.formatted() if evidence else "",
+                    # The judges read the evidence that the writer and the verifier read.
+                    "evidence": evidence.model_dump() if evidence else None,
                     "verification": state.verification,
                     "tool_calls": tool_calls(runs.traced_runs, ORCHESTRATOR_TOOLS),
                     "web_searches": len(tool_calls(runs.traced_runs, {"web_search"})),

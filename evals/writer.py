@@ -34,7 +34,7 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
         turn = {
             "query": query,
             "answer": answer,
-            "evidence": evidence_text,
+            "evidence": evidence.model_dump(),
             "citations": [c.get("citation", "") for c in evidence.document_chunks],
             "urls": [r.get("url", "") for r in evidence.web_results],
             "latency_s": round(time.perf_counter() - start, 2),

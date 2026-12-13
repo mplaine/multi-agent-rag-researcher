@@ -154,21 +154,51 @@ def test_the_evaluator_skips_an_item_with_no_answer_to_judge(output, expected_ou
     )
 
 
+EVIDENCE = {
+    "query": "What is the context window of Gemma 3?",
+    "route_used": "both",
+    "summary": "The report gives 128K tokens.",
+    "document_evidence": {
+        "chunks": [
+            {
+                "citation": "[Report.pdf p.2]",
+                "content": "Gemma 3 supports 128K tokens.",
+            },
+            {"citation": "[Report.pdf p.2]", "content": "The 1B model has 32K."},
+            {"citation": "[Report.pdf p.9]", "content": "Unrelated text."},
+        ]
+    },
+    "web_evidence": {
+        "results": [
+            {
+                "url": "https://notes.example.com/gemma",
+                "title": "Notes",
+                "content": "Gemma 3 has a 128K window.",
+                "raw_content": "Intro. Gemma 3 has a 128K window. End.",
+            }
+        ]
+    },
+}
+
+
+def evidence_output(answer: str = "128K.") -> dict[str, Any]:
+    output = run_output()
+    output["turns"][-1] |= {"answer": answer, "evidence": EVIDENCE}
+    return output
+
+
 def test_the_grounded_evaluator_judges_the_answer_on_the_evidence_of_the_turn(
     monkeypatch,
 ):
     seen: list[tuple[str, str]] = []
     fake_judge(monkeypatch, seen=seen)
-    output = run_output()
-    output["turns"][-1]["evidence"] = "Document evidence: 128K tokens."
-    result = judges.grounded_evaluator(output=output, expected_output=None)
+    result = judges.grounded_evaluator(output=evidence_output(), expected_output=None)
 
     assert isinstance(result, Evaluation)
     assert (result.name, result.value) == ("grounded", 1)
     _, human = seen
-    assert human[1].startswith(
-        "<evidence>\nDocument evidence: 128K tokens.\n</evidence>"
-    )
+    assert human[1].startswith("<evidence>\nRetrieval summary:")
+    assert '"Gemma 3 supports 128K tokens."' in human[1]
 
 
 @pytest.mark.parametrize("evidence", ["", None])
@@ -177,6 +207,49 @@ def test_the_grounded_evaluator_skips_a_turn_without_evidence(evidence):
     if evidence is not None:
         output["turns"][-1]["evidence"] = evidence
     assert judges.grounded_evaluator(output=output, expected_output=None) == []
+
+
+def test_the_citation_judge_reads_only_the_cited_sources():
+    answer = (
+        "Gemma 3 supports 128K tokens. [Report.pdf p.2] A web page agrees "
+        "([Notes](https://notes.example.com/gemma/)). It also has 1M. [Report.pdf p.5]"
+    )
+    sources = judges.cited_sources(
+        answer, judges.ResearchEvidencePack.model_validate(EVIDENCE)
+    )
+
+    assert sources == (
+        '<source citation="[Report.pdf p.2]">\n'
+        "Gemma 3 supports 128K tokens.\n\nThe 1B model has 32K.\n</source>\n\n"
+        '<source citation="[Report.pdf p.5]">\n'
+        f"{judges.NO_SOURCE}\n</source>\n\n"
+        '<source citation="https://notes.example.com/gemma">\n'
+        "Intro. Gemma 3 has a 128K window. End.\n</source>"
+    )
+
+
+def test_the_citation_evaluator_judges_an_answer_with_a_citation(monkeypatch):
+    seen: list[tuple[str, str]] = []
+    fake_judge(monkeypatch, seen=seen)
+    result = judges.citation_supports_claim_evaluator(
+        output=evidence_output("Gemma 3 supports 128K tokens. [Report.pdf p.2]"),
+        expected_output=None,
+    )
+
+    assert isinstance(result, Evaluation)
+    assert (result.name, result.value) == ("citation_supports_claim", 1)
+    system, human = seen
+    assert system == ("system", judges.CITATION_SUPPORTS_CLAIM)
+    assert human[1].startswith('<sources>\n<source citation="[Report.pdf p.2]">')
+
+
+def test_the_citation_evaluator_skips_an_answer_without_a_citation():
+    assert (
+        judges.citation_supports_claim_evaluator(
+            output=evidence_output("128K."), expected_output=None
+        )
+        == []
+    )
 
 
 def test_a_judge_error_makes_the_item_run_invalid(monkeypatch):

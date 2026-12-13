@@ -14,6 +14,9 @@ from langfuse import Evaluation
 from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
+from evals.evaluators.code import answer_urls, pdf_citations
+from rag_researcher.evidence import ResearchEvidencePack
+
 JUDGE_MODEL = "claude-haiku-5-5"
 # The runner marks an item run with this score as invalid.
 JUDGE_ERROR = "judge_error"
@@ -113,25 +116,88 @@ A sentence without a factual claim, such as a transition, does not make the answ
 Write the reason in one sentence. If the answer fails, name the first claim that has no support."""
 
 
-def grounded(*, answer: str, evidence: str) -> tuple[Verdict, dict[str, int]]:
+def grounded(
+    *, answer: str, evidence: ResearchEvidencePack
+) -> tuple[Verdict, dict[str, int]]:
     """Judge if the document evidence and the web evidence support each factual claim of the answer."""
-    content = f"<evidence>\n{evidence}\n</evidence>\n\n<answer>\n{answer}\n</answer>"
+    content = f"<evidence>\n{evidence.formatted()}\n</evidence>\n\n<answer>\n{answer}\n</answer>"
     return run_judge(GROUNDED, content)
 
 
-def grounded_on_pack(
-    *, answer: str, evidence_pack: str
-) -> tuple[Verdict, dict[str, int]]:
-    """Judge an answer on a frozen evidence pack. A calibration item names the pack, not its long text."""
-    from evals.writer import load_evidence
+CITATION_SUPPORTS_CLAIM = """\
+You check that each citation of an answer supports the claims that it covers.
 
-    return grounded(answer=answer, evidence=load_evidence(evidence_pack).formatted())
+The answer cites a PDF page with a citation in brackets, such as [Report.pdf p.3]. It cites a web page with a Markdown link.
+The sources give the text of each cited source. The text of a PDF page can have more than one chunk.
+A citation covers each factual claim between it and the previous citation of the same paragraph.
+Citations that stand next to each other cover the same claims. One of them must support each claim.
+
+The answer passes when the cited source supports each claim that its citation covers.
+A source supports a claim when it states the claim, or when the claim follows directly from what it states.
+Different words or units with the same meaning have support.
+A statement about one model, version or checkpoint gives no support to a claim about another one.
+A claim that a source does not give a value has support when the cited source does not give the value.
+A citation with no source text supports no claim.
+
+Do not judge a claim that no citation covers. Do not judge the style or the length of the answer.
+Write the reason in one sentence. If the answer fails, name the first citation that does not support its claim."""
+
+NO_SOURCE = "No source in the evidence has this citation."
+
+
+def citations(answer: str) -> list[str]:
+    """Return each PDF citation and each URL of the answer once."""
+    found = [f"[{part}]" for part in pdf_citations(answer)]
+    found += [url.rstrip("/") for url in answer_urls(answer)]
+    return list(dict.fromkeys(found))
+
+
+def cited_sources(answer: str, evidence: ResearchEvidencePack) -> str:
+    """Give the text of each source that the answer cites."""
+    texts: dict[str, list[str]] = {}
+    for chunk in evidence.document_chunks:
+        texts.setdefault(chunk["citation"], []).append(chunk["content"])
+    for result in evidence.web_results:
+        snippet, page = result.get("content") or "", result.get("raw_content") or ""
+        # The writer reads the snippet and the page text. The page text usually holds the snippet.
+        text = page if snippet in page else f"{snippet}\n\n{page}".strip()
+        texts.setdefault(result.get("url", "").rstrip("/"), []).append(text)
+    return "\n\n".join(
+        f'<source citation="{label}">\n'
+        + ("\n\n".join(texts.get(label, [])) or NO_SOURCE)
+        + "\n</source>"
+        for label in citations(answer)
+    )
+
+
+def citation_supports_claim(
+    *, answer: str, evidence: ResearchEvidencePack
+) -> tuple[Verdict, dict[str, int]]:
+    """Judge if the source of each citation supports the claims that the citation covers."""
+    content = f"<sources>\n{cited_sources(answer, evidence)}\n</sources>\n\n<answer>\n{answer}\n</answer>"
+    return run_judge(CITATION_SUPPORTS_CLAIM, content)
+
+
+def on_pack(
+    judge: Callable[..., tuple[Verdict, dict[str, int]]],
+) -> Callable[..., tuple[Verdict, dict[str, int]]]:
+    """Make the judge read a frozen evidence pack. A calibration item names the pack, not its long text."""
+
+    def judge_on_pack(
+        *, evidence_pack: str, **inputs: Any
+    ) -> tuple[Verdict, dict[str, int]]:
+        from evals.writer import load_evidence
+
+        return judge(evidence=load_evidence(evidence_pack), **inputs)
+
+    return judge_on_pack
 
 
 # A calibration item gives the keyword arguments of its judge as its input.
 JUDGES: dict[str, Callable[..., tuple[Verdict, dict[str, int]]]] = {
     "answer_correct": answer_correct,
-    "grounded": grounded_on_pack,
+    "grounded": on_pack(grounded),
+    "citation_supports_claim": on_pack(citation_supports_claim),
 }
 
 
@@ -183,12 +249,34 @@ def answer_correct_evaluator(
     )
 
 
+def turn_evidence(turn: dict[str, Any] | None) -> ResearchEvidencePack | None:
+    """Return the evidence pack of the turn. A social turn and an out-of-scope turn have none."""
+    if turn is None or not turn.get("evidence"):
+        return None
+    return ResearchEvidencePack.model_validate(turn["evidence"])
+
+
 def grounded_evaluator(*, output: Any, **_: Any) -> Evaluation | list[Evaluation]:
     """Make a Langfuse score from the grounded judge on the last turn of a valid item run."""
     turn = last_turn(output)
-    # A social turn and an out-of-scope turn have no evidence.
-    if turn is None or not turn.get("evidence"):
+    evidence = turn_evidence(turn)
+    if turn is None or evidence is None:
+        return []
+    return judge_score("grounded", grounded, answer=turn["answer"], evidence=evidence)
+
+
+def citation_supports_claim_evaluator(
+    *, output: Any, **_: Any
+) -> Evaluation | list[Evaluation]:
+    """Make a Langfuse score from the citation_supports_claim judge on the last turn of a valid item run."""
+    turn = last_turn(output)
+    evidence = turn_evidence(turn)
+    # The judge has nothing to check in an answer without a citation.
+    if turn is None or evidence is None or not citations(turn["answer"]):
         return []
     return judge_score(
-        "grounded", grounded, answer=turn["answer"], evidence=turn["evidence"]
+        "citation_supports_claim",
+        citation_supports_claim,
+        answer=turn["answer"],
+        evidence=evidence,
     )
