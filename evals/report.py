@@ -131,7 +131,8 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
             else None
         ),
         # The cost gate uses this cost, because the OpenAI prompt cache does not change it.
-        # On 2026-12-13, a writer run cost $0.0016 with a warm cache and $0.0050 with a cold cache.
+        # In two writer runs on 2026-12-13, the cache held almost all or 67% of the input.
+        # The runs cost $0.0016 and $0.0050.
         "mean_uncached_cost_per_turn": (
             sum(turn_cost(turn, cache=False) for turn in valid_turns) / len(valid_turns)
             if valid_turns

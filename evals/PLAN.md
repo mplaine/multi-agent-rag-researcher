@@ -223,9 +223,9 @@ The project owner approved these gates on 2026-12-12:
 
 The last two gates compare a run with the baseline of main. To make the baseline, run the suite on main with 3 trials and `--save-baseline`. The runner writes the metrics to `evals/baselines/<suite>.json`, and Git keeps that file. If no baseline exists, the report shows these two gates as not checked.
 
-The OpenAI prompt cache gives a discount for the cached input tokens. The cache can be warm or cold, so the real cost of the same run changes. On 2026-12-13, a writer run cost $0.0016 with a warm cache and $0.0050 with a cold cache. The uncached cost gives each input token the full input price. Thus the cache does not change it, and the cost gate uses it.
+The OpenAI prompt cache gives a discount for the cached input tokens. The cached share of the input changes from run to run, so the real cost of the same run changes. On 2026-12-13, two runs of the 5 writer items cost $0.0016 and $0.0050. Each run read 112,872 input tokens, and the cache held 112,827 and 75,218 of them. With no cached tokens, the run costs about $0.0118.
 
-If the baseline has no uncached cost, the report shows the cost gate as not checked. To add the uncached cost, save the baseline again.
+The uncached cost gives each input token the full input price. Thus the cache does not change it, and the cost gate uses it. If the baseline has no uncached cost, the report shows the cost gate as not checked. To add the uncached cost, save the baseline again.
 
 ## 7. Run report
 
@@ -262,7 +262,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 - A run of the 7 orchestrator items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 5.1 s.
 - A run of the 5 writer items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 1.3 s.
 - A run of the 24 verifier items with 3 trials on 2026-12-13 cost $0.024. The median latency of a turn was 1.2 s.
-- The cost of a writer run changes with the prompt cache of OpenAI. On 2026-12-13, a run of the 5 writer items cost $0.0016 with a warm cache and $0.0050 with a cold cache.
+- The cost of a writer run changes with the prompt cache of OpenAI. On 2026-12-13, two runs of the 5 writer items cost $0.0016 and $0.0050. The cache held 112,827 and 75,218 of the 112,872 input tokens. With no cached tokens, the run costs about $0.0118.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
