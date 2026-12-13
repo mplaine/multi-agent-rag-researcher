@@ -168,6 +168,8 @@ cp .env.example .env
 
     To send traces to Langfuse, also set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. See [Trace with Langfuse](#trace-with-langfuse).
 
+    To run the evaluation suites, also set `ANTHROPIC_API_KEY`. See [Evaluate the agents](#evaluate-the-agents).
+
     Git ignores the `.env` file, so your keys stay out of the repository. The apps load `.env` at startup. A variable that you set in the shell overrides the value in `.env`.
 
 5. Place the PDFs you want to index in the `docs/` folder, or upload PDFs later through the UI. The project already includes existing PDFs in `docs/`, currently `Gemma 3 Technical Report.pdf` and `DeepSeek-V3.2.pdf`, so you can use those directly or replace them with your own documents.
@@ -228,13 +230,21 @@ To turn off the traces and keep the keys, set `LANGFUSE_TRACING_ENABLED=false`.
 
 The `evals/` folder holds the evaluation harness. [evals/PLAN.md](evals/PLAN.md) gives the plan, the scenarios, the checks and the gates.
 
+Code checks and three LLM judges score each item run. The judges use Claude Haiku 5.5, so `.env` must contain `ANTHROPIC_API_KEY`. Without the key, each judged item run is invalid.
+
+-   `answer_correct` checks that the answer has the expected key facts.
+-   `grounded` checks that the evidence supports each factual claim of the answer.
+-   `citation_supports_claim` checks that each cited page or web page supports the sentence that cites it.
+
+The writer, verifier and e2e suites use the judges. The retriever and orchestrator suites use only code checks.
+
 1. Run the end-to-end suite:
 
 ```bash
 uv run python -m evals.run --suite e2e --trials 3
 ```
 
-    The run calls the models, so it costs money. On 2026-12-13, this run cost about $0.11 and took about 6 minutes. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
+    The run calls the models, so it costs money. On 2026-12-13, this run cost about $0.16 and took about 6 minutes. The agents cost about $0.11, and the judges cost about $0.05. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
 
     To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the orchestrator calls the model. To test only the writer, use `--suite writer`. This suite reads frozen evidence from `evals/fixtures/evidence/`, so only the writer calls the model. To test only the verifier, use `--suite verifier`. This suite gives the verifier drafts with seeded defects and correct drafts on the same frozen evidence.
 
@@ -251,6 +261,14 @@ To upload the reviewed items of each suite to the Langfuse dataset `rag-research
 ```bash
 uv run python -m evals.sync_datasets
 ```
+
+To check a judge against its labels in `evals/calibration/<judge>.json`, run this command:
+
+```bash
+uv run python -m evals.calibrate --judge grounded
+```
+
+The command accepts the judge when it agrees with at least 85% of the pass labels and at least 85% of the fail labels. It accepts no judge before the project owner reviews each label. Run it after each change to the prompt of a judge.
 
 The exit code is 0 when all gates pass, 1 when a gate fails and 2 when an item run is invalid. The runner keeps its memory and its index in `data/eval/`, so it can run while the UI runs.
 
