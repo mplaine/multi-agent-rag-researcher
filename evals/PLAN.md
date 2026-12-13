@@ -349,8 +349,13 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The citations of one sentence share its claims. Thus the judge does not find two citations that change places in one sentence.
    - With the first prompt, the judge failed 3 of 224 distinct real answers. In each answer, a sentence combines or repeats cited claims.
    - A new prompt rule accepts these sentences, and their labels are pass. The real answers gave no other citation error.
-   - The draft labels of `citation_supports_claim` have 40 items: 20 pass labels and 20 fail labels. A model proposed the labels.
+   - The labels of `citation_supports_claim` have 40 items: 20 pass labels and 20 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
    - The fail labels come from the seeded verifier drafts and from real answers with one changed citation or claim.
+   - In 3 calibration runs, the judge agreed with 95% to 100% of the pass labels and with 100% of the fail labels.
+   - Two pass labels failed in some calls. The judge failed a repeated claim in 2 of 10 calls. It judged a sentence before a citation in 1 of 10 calls.
+   - Two prompt rules became stricter. A citation after a period belongs only to that sentence. A repeated claim needs no support from the citations of its own sentence.
+   - Then the judge passed each of the two labels in 10 of 10 calls. It failed each of 3 related fail labels in 10 of 10 calls.
+   - On 2026-12-13, the calibration accepted `citation_supports_claim`. In 2 runs with the stricter rules, it agreed with 100% of the labels in each class. A run of the 40 items costs about $0.013.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
 ## 10. Later work
