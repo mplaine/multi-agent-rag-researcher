@@ -146,7 +146,7 @@ Note: The orchestrator has a guardrail that keeps the system focused on research
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/ayoolaolafenwa/multi-agent-rag-researcher.git
+git clone https://github.com/mplaine/multi-agent-rag-researcher.git
 cd multi-agent-rag-researcher
 ```
 
