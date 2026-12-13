@@ -191,3 +191,14 @@ RETRIEVER_CHECKS = [
     as_evaluator(check)
     for check in (source_route_correct, no_extra_web_search, retrieval_hit)
 ]
+
+ORCHESTRATOR_CHECKS = [
+    as_evaluator(check)
+    for check in (
+        route_correct,
+        tool_order_valid,
+        refusal_exact,
+        final_is_verified,
+        completed,
+    )
+]

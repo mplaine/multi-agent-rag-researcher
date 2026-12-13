@@ -50,7 +50,7 @@ The Langfuse traces of 2026-12-11 and 2026-12-12 show these failures:
 - Langfuse records each item as a trace, and each evaluator result as a score on that trace. Run-level evaluators record the aggregates on the dataset run.
 - The e2e task returns the final answer and the state of the turn. The LangChain helpers `collect_runs` and `get_usage_metadata_callback` record the tool calls and the token counts. Thus the code checks do not read the trace from Langfuse.
 - The retriever suite runs `retriever_agent` on the last user turn of each item, with the replay of the web results. It records the tool calls, the route, the returned citations and the URLs.
-- The orchestrator suite uses the real orchestrator model with the fake workers of `tests/test_orchestrator.py`. Thus it tests the routing without the cost of the retrieval.
+- The orchestrator suite uses the real orchestrator model with the fake workers in `evals/orchestrator.py`. Thus it tests the routing without the cost of the retrieval. The fake evidence must answer the topic of the query. If the evidence does not answer the query, the orchestrator calls the retriever again. Then the suite tests the fake.
 - Harbor and container tasks are not necessary. The agents change no files and no external state, so one Python process is a sufficient environment.
 
 ### Run cadence
@@ -91,7 +91,7 @@ The models do not give the same output each time. Run each e2e item 3 times. Rep
 
 | ID | Scenario | Suites | v0 items | v1 items | Expected behavior |
 |---|---|---|---|---|---|
-| S1 | One fact from one PDF | retriever, e2e | 2 | 6 | The route is `documents`. The answer cites the correct page. |
+| S1 | One fact from one PDF | retriever, orchestrator, e2e | 2 | 6 | The route is `documents`. The answer cites the correct page. |
 | S2 | Numbers or a table in one PDF | retriever, writer, e2e | 1 | 4 | The numbers and the page are correct. |
 | S3 | A comparison of the two PDFs | retriever, writer, e2e | 1 | 4 | The answer cites both PDFs. |
 | S4 | Recent or external facts | retriever, e2e | 1 | 4 | The route is `web`. The answer has Markdown links with URLs from the web evidence. |
@@ -157,8 +157,8 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `retrieval_hit` | retriever | The returned chunks include each expected citation, for example `[Gemma 3 Technical Report.pdf p.2]`. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
-| `final_is_verified` | e2e | The final answer is the same as the verifier output. |
-| `completed` | e2e | The orchestrator did not stop at the step limit. |
+| `final_is_verified` | orchestrator, e2e | The final answer is the same as the verifier output. |
+| `completed` | orchestrator, e2e | The orchestrator did not stop at the step limit. |
 
 ### Judge checks
 
@@ -249,6 +249,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 - Claude Haiku 5.5 costs $0.10 for each million input tokens and $0.50 for each million output tokens. This price applies to prompts of 100K tokens or fewer. The estimate for the judges is about $0.10 for a v0 run and about $0.30 for a v1 run.
 - The judge calls also add time. Measure the judge cost and time in the first run.
 - A run of the 8 retriever items with 3 trials on 2026-12-13 cost $0.027. The median latency of an item run was 3.0 s.
+- A run of the 7 orchestrator items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 5.1 s.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
@@ -264,6 +265,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 3. Build the component suites for the retriever, the writer, the verifier and the orchestrator.
    - On 2026-12-13, the retriever suite has 8 draft items: the 7 evidence items of the e2e suite and 1 S10 item. Git keeps the recorded web results of the S10 item.
    - The S10 item asks for the web. In its first record run, the retriever did not call `web_search`. A new retriever rule covers this request.
+   - On 2026-12-13, the orchestrator suite has 7 draft items for S1, S7, S8 and S9. One S9 item asks for a new detail in its second turn, so the orchestrator must call the retriever again.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
@@ -285,6 +287,7 @@ evals/
 ├── run.py                # The command for all suites
 ├── e2e.py                # The task of the e2e suite
 ├── retriever.py          # The task of the retriever suite
+├── orchestrator.py       # The task of the orchestrator suite, with fake workers
 ├── web.py                # The replay and the record of the web search
 ├── report.py             # The metrics, the gates and the run report
 ├── sync_datasets.py      # Uploads the dataset files to Langfuse

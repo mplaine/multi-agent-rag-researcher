@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from evals import e2e, report, retriever, run, sync_datasets, web
+from evals import orchestrator as orchestrator_suite
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
 from langfuse.api import DatasetStatus, NotFoundError
@@ -285,6 +286,45 @@ def test_retriever_run_item_records_the_tools_and_the_evidence(monkeypatch):
     assert turn["route_used"] == "both"
     assert turn["citations"] == [CITATION]
     assert turn["urls"] == ["https://example.com/a"]
+
+
+def test_orchestrator_fake_evidence_answers_the_topic_of_the_query():
+    pack = orchestrator_suite.fake_retriever(
+        "How many tokens was Gemma 3 27B trained on?"
+    )
+    assert pack.document_chunks[0]["citation"] == orchestrator_suite.TRAINING[1]
+    assert "128K" in orchestrator_suite.report_for(
+        "What is the context window of Gemma 3?"
+    )
+
+
+def test_orchestrator_run_item_uses_fake_workers_only_during_the_run(monkeypatch):
+    real_retriever = orchestrator.retriever_agent
+    monkeypatch.setattr(orchestrator, "save_evidence", lambda *args: None)
+    monkeypatch.setattr(orchestrator, "save_last_user_query", lambda *args: None)
+    monkeypatch.setattr(orchestrator, "get_session_context", lambda _: SessionContext())
+    calls = ["call_retriever_agent", "call_writer_agent", "call_verifier_agent"]
+    replies = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {"name": name, "args": {"query": "q"} if i == 0 else {}, "id": name}
+            ],
+        )
+        for i, name in enumerate(calls)
+    ]
+    model = FakeChatModel(messages=iter([*replies, AIMessage(content="")]))
+    monkeypatch.setattr(llm, "get_chat_model", lambda: model)
+
+    item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
+    output = orchestrator_suite.run_item(item=item, collection_name="docs_test")
+
+    [turn] = output["turns"]
+    assert turn["tool_calls"] == calls
+    assert turn["answer"] == turn["verification"]
+    assert turn["answer"] == orchestrator_suite.report_for("What is Gemma?")
+    assert turn["citations"] == [orchestrator_suite.CONTEXT[1]]
+    assert orchestrator.retriever_agent is real_retriever
 
 
 def make_row(item_id: str, trial: int, passed: bool = True, **overrides: Any) -> dict:
