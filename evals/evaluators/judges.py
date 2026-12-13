@@ -129,8 +129,10 @@ You check that each citation of an answer supports the claims that it covers.
 
 The answer cites a PDF page with a citation in brackets, such as [Report.pdf p.3]. It cites a web page with a Markdown link.
 The sources give the text of each cited source. The text of a PDF page can have more than one chunk.
-A citation covers each factual claim between it and the previous citation of the same paragraph.
-Citations that stand next to each other cover the same claims. One of them must support each claim.
+A citation covers the sentence that holds it. A citation directly after the period of a sentence belongs to that sentence.
+In a sentence with more than one citation, each claim needs support in one of those citations.
+A claim that combines the claims of these citations, such as a comparison, has support when they support its parts.
+A claim that repeats an earlier claim of the answer keeps the support of the earlier citation.
 
 The answer passes when the cited source supports each claim that its citation covers.
 A source supports a claim when it states the claim, or when the claim follows directly from what it states.
@@ -139,7 +141,7 @@ A statement about one model, version or checkpoint gives no support to a claim a
 A claim that a source does not give a value has support when the cited source does not give the value.
 A citation with no source text supports no claim.
 
-Do not judge a claim that no citation covers. Do not judge the style or the length of the answer.
+Do not judge text that no citation covers. Do not judge the style or the length of the answer.
 Write the reason in one sentence. If the answer fails, name the first citation that does not support its claim."""
 
 NO_SOURCE = "No source in the evidence has this citation."
