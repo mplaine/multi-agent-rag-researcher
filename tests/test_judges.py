@@ -53,6 +53,23 @@ def test_the_judge_returns_the_verdict_and_the_token_counts(monkeypatch):
         assert text in human[1]
 
 
+def test_the_grounded_judge_reads_the_evidence_of_the_pack(monkeypatch):
+    seen: list[tuple[str, str]] = []
+    fake_judge(monkeypatch, seen=seen)
+    verdict, _ = judges.JUDGES["grounded"](
+        answer="Gemma 3 27B was trained on 14 trillion tokens.",
+        evidence_pack="s2-gemma3-27b-training-tokens",
+    )
+
+    assert verdict.passed
+    system, human = seen
+    assert system == ("system", judges.GROUNDED)
+    assert "Document evidence:" in human[1]
+    assert human[1].endswith(
+        "<answer>\nGemma 3 27B was trained on 14 trillion tokens.\n</answer>"
+    )
+
+
 @pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal"])
 def test_a_cut_off_or_refused_verdict_is_a_judge_error(monkeypatch, stop_reason):
     fake_judge(monkeypatch, stop_reason=stop_reason)

@@ -93,9 +93,44 @@ def answer_correct(
     return run_judge(ANSWER_CORRECT, content)
 
 
+GROUNDED = """\
+You check that an answer to a research question has support in its evidence.
+
+The evidence has a retrieval summary, document evidence and web evidence.
+Use only the document evidence and the web evidence as sources. The retrieval summary is not a source.
+
+The answer passes when each factual claim of the answer has support in the sources.
+A claim has support when a source states it, or when it follows directly from what the sources state.
+Different words or units with the same meaning have support.
+A claim can say that the sources do not give a value. That claim has support when no source gives the value.
+A claim that two sources disagree has support when the sources give different values.
+A claim that is true but that no source states has no support.
+A claim that a source states a value has no support when no source gives that value.
+
+Do not judge the citations, the style or the length of the answer.
+A sentence without a factual claim, such as a transition, does not make the answer fail.
+Write the reason in one sentence. If the answer fails, name the first claim that has no support."""
+
+
+def grounded(*, answer: str, evidence: str) -> tuple[Verdict, dict[str, int]]:
+    """Judge if the document evidence and the web evidence support each factual claim of the answer."""
+    content = f"<evidence>\n{evidence}\n</evidence>\n\n<answer>\n{answer}\n</answer>"
+    return run_judge(GROUNDED, content)
+
+
+def grounded_on_pack(
+    *, answer: str, evidence_pack: str
+) -> tuple[Verdict, dict[str, int]]:
+    """Judge an answer on a frozen evidence pack. A calibration item names the pack, not its long text."""
+    from evals.writer import load_evidence
+
+    return grounded(answer=answer, evidence=load_evidence(evidence_pack).formatted())
+
+
 # A calibration item gives the keyword arguments of its judge as its input.
 JUDGES: dict[str, Callable[..., tuple[Verdict, dict[str, int]]]] = {
     "answer_correct": answer_correct,
+    "grounded": grounded_on_pack,
 }
 
 
