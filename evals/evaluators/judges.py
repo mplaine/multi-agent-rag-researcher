@@ -74,6 +74,9 @@ Do not judge the citations, the style or the length of the answer.
 An extra fact that does not contradict a key fact does not make the answer fail.
 A key fact can say that the sources do not give a value. Then the answer must say that the value is not available.
 An answer that gives a value for such a fact contradicts the key fact.
+A key fact can say that the answer names a disagreement between sources.
+The answer meets this fact when it gives both values and shows that they are different.
+A word such as "instead", "different" or "conflicting" is sufficient.
 Write the reason in one sentence. If the answer fails, name the key fact that it does not state or that it contradicts."""
 
 

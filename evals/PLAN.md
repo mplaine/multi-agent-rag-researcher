@@ -304,7 +304,7 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - Each of the five suites has a baseline from 3 trials. Section 8 gives these runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
    - On 2026-12-13, the judge code and the `answer_correct` judge exist. The suites do not use a judge before its calibration.
-   - The labels of `answer_correct` have 41 items: 25 pass labels and 16 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
+   - The labels of `answer_correct` have 42 items: 26 pass labels and 16 fail labels. A model proposed the labels, and the project owner reviewed them on 2026-12-13.
    - Some items are real answers and drafts of the eval runs. Some are reviewed drafts of the verifier dataset.
    - The other items are real answers with one seeded change.
    - Real answers that fail are rare, so the seeded changes add most of the fail labels.
@@ -315,6 +315,10 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - In the first runs with 3 trials, the judge passed 15 of 15 writer runs, 71 of 72 verifier runs and 24 of 24 e2e runs.
    - The failed verifier run kept both values of the S11 item. Its last sentence was "A web source reports 12 trillion tokens instead".
    - The judge did not accept the word "instead" as a name for the disagreement.
+   - The project owner added that answer to the labels as a pass. The judge passed it in only 6 of 10 calls.
+   - A new prompt rule accepts a word such as "instead" when the answer gives both values. Then the judge passed that answer in 10 of 10 calls.
+   - With the rule, the judge failed each of the two S11 answers with one value in 10 of 10 calls.
+   - In 2 calibration runs with the rule, the judge agreed with 100% of the labels in each class. A run of the 42 items costs $0.0047.
    - The `answer_correct` gate needs a new baseline for each of the three suites.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
