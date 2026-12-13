@@ -20,13 +20,13 @@ ORCHESTRATOR_TOOLS = {
 }
 
 
-def orchestrator_tool_calls(runs: Iterable[Run]) -> list[str]:
-    """Return the names of the orchestrator tool calls, in the order of their start."""
+def tool_calls(runs: Iterable[Run], names: set[str]) -> list[str]:
+    """Return the names of the tool calls in names, in the order of their start."""
     found: list[Run] = []
     stack = list(runs)
     while stack:
         run = stack.pop()
-        if run.run_type == "tool" and run.name in ORCHESTRATOR_TOOLS:
+        if run.run_type == "tool" and run.name in names:
             found.append(run)
         stack.extend(run.child_runs)
     return [run.name for run in sorted(found, key=lambda run: run.start_time)]
@@ -54,7 +54,8 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
                     "query": query,
                     "answer": state.final_answer,
                     "verification": state.verification,
-                    "tool_calls": orchestrator_tool_calls(runs.traced_runs),
+                    "tool_calls": tool_calls(runs.traced_runs, ORCHESTRATOR_TOOLS),
+                    "web_searches": len(tool_calls(runs.traced_runs, {"web_search"})),
                     "route_used": evidence.route_used if evidence else None,
                     "citations": [
                         chunk.get("citation", "")

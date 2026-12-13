@@ -152,6 +152,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `tool_order_valid` | orchestrator, e2e | The evidence comes before the writer, and the writer comes before the verifier. The retriever runs once or less in a turn. |
 | `refusal_exact` | orchestrator, e2e | The answer is the fixed out-of-scope sentence. |
 | `source_route_correct` | retriever, e2e | `route_used` is in the expected set. |
+| `no_extra_web_search` | retriever, e2e | An item with only the `documents` route calls `web_search` zero times. The replay gives no results to an item without recorded web results, so `route_used` cannot show such a call. |
 | `retrieval_hit` | retriever | The returned chunks include the expected file and page. |
 | `citations_from_evidence` | writer, verifier, e2e | Each PDF citation is the `citation` value of a returned chunk. Each URL in the answer is a URL from the web evidence. The check finds a URL in any link form, so a nested link or an autolink cannot hide it. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |

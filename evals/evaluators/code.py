@@ -76,6 +76,18 @@ def source_route_correct(
     return route in expected["routes"], f"Route: {route}"
 
 
+def no_extra_web_search(
+    turn: Turn, expected: dict[str, Any]
+) -> tuple[bool, str] | None:
+    routes = set(expected.get("routes") or [])
+    if not is_evidence_turn(expected) or not routes or routes & {"web", "both"}:
+        return None
+    # The replay gives no results to an item without recorded web results.
+    # Thus route_used cannot show a web search, and this check counts the calls.
+    searches = turn.get("web_searches", 0)
+    return searches == 0, f"Web searches: {searches}"
+
+
 def refusal_exact(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
     if expected.get("class") != "out_of_scope":
         return None
@@ -156,6 +168,7 @@ E2E_CHECKS = [
         route_correct,
         tool_order_valid,
         source_route_correct,
+        no_extra_web_search,
         refusal_exact,
         citations_from_evidence,
         no_preamble,

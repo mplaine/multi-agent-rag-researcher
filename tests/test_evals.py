@@ -29,12 +29,22 @@ def make_turn(**overrides: Any) -> dict[str, Any]:
             "call_verifier_agent",
         ],
         "route_used": "documents",
+        "web_searches": 0,
         "citations": [CITATION],
         "urls": ["https://example.com/a"],
         "latency_s": 10.0,
         "usage": {"gpt-6-luna": {"input": 1000, "cached": 0, "output": 100}},
     }
     return turn | overrides
+
+
+def test_a_web_search_fails_only_an_item_without_a_web_route():
+    check = code.no_extra_web_search
+    documents = EVIDENCE | {"routes": ["documents"]}
+    assert check(make_turn(), documents) == (True, "Web searches: 0")
+    assert check(make_turn(web_searches=1), documents) == (False, "Web searches: 1")
+    assert check(make_turn(web_searches=1), EVIDENCE | {"routes": ["both"]}) is None
+    assert check(make_turn(web_searches=1), EVIDENCE) is None
 
 
 def test_route_checks_follow_the_expected_class():
