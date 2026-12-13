@@ -364,6 +364,7 @@ The baselines of 2026-12-13 come from these runs. Each run used 3 trials, and ea
    - The correct drafts: the key facts and the expected sources hold each fact and each citation of the draft.
    - Two gaps were in the data, not in the checks. The `absent` lists of D6 had only the exact words of the off-topic text. Each list now also has the usual other words.
    - The key facts of `ok-dsa-components` gave only the names of the two components. They now also give what each component does.
+   - On 2026-12-13, a verifier run with the changed items passed each gate with 3 trials. Each check passed each item run, and the new baseline replaced the old one.
    - On 2026-12-13, new baselines of these suites include `citation_supports_claim`. The judge passed each item run that it scored.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
