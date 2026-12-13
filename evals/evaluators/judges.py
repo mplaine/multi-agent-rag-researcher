@@ -135,32 +135,60 @@ JUDGES: dict[str, Callable[..., tuple[Verdict, dict[str, int]]]] = {
 }
 
 
-def answer_correct_evaluator(
-    *, output: Any, expected_output: Any, **_: Any
-) -> Evaluation | list[Evaluation]:
-    """Make a Langfuse score from the answer_correct judge on the last turn of a valid item run."""
-    key_facts = (expected_output or {}).get("key_facts")
+def last_turn(output: Any) -> dict[str, Any] | None:
+    """Return the last turn of a valid item run, or None."""
     if not isinstance(output, dict) or output.get("invalid") or not output["turns"]:
-        return []
-    # A social turn and an out-of-scope turn have no key facts.
-    if not key_facts:
-        return []
-    turn = output["turns"][-1]
+        return None
+    return output["turns"][-1]
+
+
+def judge_score(
+    name: str, judge: Callable[..., tuple[Verdict, dict[str, int]]], **inputs: Any
+) -> Evaluation:
+    """Run a judge, and make its Langfuse score."""
     try:
-        verdict, usage = answer_correct(
-            query=turn["query"], answer=turn["answer"], key_facts=key_facts
-        )
+        verdict, usage = judge(**inputs)
     # The Langfuse SDK logs and drops the error of an evaluator, so the judge returns it as a score.
     except Exception as error:
         return Evaluation(
             name=JUDGE_ERROR,
-            value=f"answer_correct: {type(error).__name__}: {error}"[:500],
+            value=f"{name}: {type(error).__name__}: {error}"[:500],
             data_type="CATEGORICAL",
         )
     return Evaluation(
-        name="answer_correct",
+        name=name,
         value=1 if verdict.passed else 0,
         comment=verdict.reason,
         data_type="BOOLEAN",
         metadata={"model": JUDGE_MODEL, "usage": usage},
+    )
+
+
+# ponytail: the judges read only the last turn. An earlier turn of a multi-turn item gets no judge score.
+def answer_correct_evaluator(
+    *, output: Any, expected_output: Any, **_: Any
+) -> Evaluation | list[Evaluation]:
+    """Make a Langfuse score from the answer_correct judge on the last turn of a valid item run."""
+    turn = last_turn(output)
+    key_facts = (expected_output or {}).get("key_facts")
+    # A social turn and an out-of-scope turn have no key facts.
+    if turn is None or not key_facts:
+        return []
+    return judge_score(
+        "answer_correct",
+        answer_correct,
+        query=turn["query"],
+        answer=turn["answer"],
+        key_facts=key_facts,
+    )
+
+
+def grounded_evaluator(*, output: Any, **_: Any) -> Evaluation | list[Evaluation]:
+    """Make a Langfuse score from the grounded judge on the last turn of a valid item run."""
+    turn = last_turn(output)
+    # A social turn and an out-of-scope turn have no evidence.
+    if turn is None or not turn.get("evidence"):
+        return []
+    return judge_score(
+        "grounded", grounded, answer=turn["answer"], evidence=turn["evidence"]
     )

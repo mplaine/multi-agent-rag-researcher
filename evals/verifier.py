@@ -19,18 +19,20 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
     query, draft = item["input"]["query"], item["input"]["draft"]
     try:
         evidence = load_evidence(item["metadata"]["evidence"])
+        evidence_text = evidence.formatted()
         start = time.perf_counter()
         with get_usage_metadata_callback() as usage:
             # The orchestrator removes unknown links after the verifier. The suite keeps them, so it tests the verifier only.
             answer = verifier_agent(
                 user_query=query,
                 written_draft=draft,
-                evidence_text=evidence.formatted(),
+                evidence_text=evidence_text,
             )
         turn = {
             "query": query,
             "draft": draft,
             "answer": answer,
+            "evidence": evidence_text,
             "citations": [c.get("citation", "") for c in evidence.document_chunks],
             "urls": [r.get("url", "") for r in evidence.web_results],
             "latency_s": round(time.perf_counter() - start, 2),

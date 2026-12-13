@@ -27,12 +27,14 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
     query = item["input"][-1]
     try:
         evidence = load_evidence(item["metadata"]["item_id"])
+        evidence_text = evidence.formatted()
         start = time.perf_counter()
         with get_usage_metadata_callback() as usage:
-            answer = writer_agent(user_query=query, evidence_text=evidence.formatted())
+            answer = writer_agent(user_query=query, evidence_text=evidence_text)
         turn = {
             "query": query,
             "answer": answer,
+            "evidence": evidence_text,
             "citations": [c.get("citation", "") for c in evidence.document_chunks],
             "urls": [r.get("url", "") for r in evidence.web_results],
             "latency_s": round(time.perf_counter() - start, 2),

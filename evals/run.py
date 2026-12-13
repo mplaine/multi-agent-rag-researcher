@@ -141,14 +141,18 @@ def main(argv: list[str] | None = None) -> int:
         VERIFIER_CHECKS,
         WRITER_CHECKS,
     )
-    from evals.evaluators.judges import JUDGE_MODEL, answer_correct_evaluator
+    from evals.evaluators.judges import (
+        JUDGE_MODEL,
+        answer_correct_evaluator,
+        grounded_evaluator,
+    )
     from rag_researcher.cli import initialize_app
     from rag_researcher.config import DOCS_DIR, LLM_MODEL, load_environment
     from rag_researcher.retrieval import close_qdrant_client
 
     load_environment()
     # Only a calibrated judge goes into a suite. Section 5 of evals/PLAN.md gives the calibration.
-    judges = [answer_correct_evaluator]
+    judges = [answer_correct_evaluator, grounded_evaluator]
     task, checks, suite_judges = {
         "e2e": (e2e.run_item, E2E_CHECKS, judges),
         "retriever": (retriever.run_item, RETRIEVER_CHECKS, []),

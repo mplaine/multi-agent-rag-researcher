@@ -154,6 +154,31 @@ def test_the_evaluator_skips_an_item_with_no_answer_to_judge(output, expected_ou
     )
 
 
+def test_the_grounded_evaluator_judges_the_answer_on_the_evidence_of_the_turn(
+    monkeypatch,
+):
+    seen: list[tuple[str, str]] = []
+    fake_judge(monkeypatch, seen=seen)
+    output = run_output()
+    output["turns"][-1]["evidence"] = "Document evidence: 128K tokens."
+    result = judges.grounded_evaluator(output=output, expected_output=None)
+
+    assert isinstance(result, Evaluation)
+    assert (result.name, result.value) == ("grounded", 1)
+    _, human = seen
+    assert human[1].startswith(
+        "<evidence>\nDocument evidence: 128K tokens.\n</evidence>"
+    )
+
+
+@pytest.mark.parametrize("evidence", ["", None])
+def test_the_grounded_evaluator_skips_a_turn_without_evidence(evidence):
+    output = run_output()
+    if evidence is not None:
+        output["turns"][-1]["evidence"] = evidence
+    assert judges.grounded_evaluator(output=output, expected_output=None) == []
+
+
 def test_a_judge_error_makes_the_item_run_invalid(monkeypatch):
     fake_judge(monkeypatch, stop_reason="max_tokens")
     error = judges.answer_correct_evaluator(
