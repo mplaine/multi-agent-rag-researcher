@@ -16,8 +16,8 @@
     "metadata": {
       "scenario": "S1",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -37,8 +37,8 @@
     "metadata": {
       "scenario": "S1",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -58,8 +58,8 @@
     "metadata": {
       "scenario": "S2",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -80,8 +80,8 @@
     "metadata": {
       "scenario": "S3",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -99,8 +99,8 @@
     "metadata": {
       "scenario": "S4",
       "web_dependent": true,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -120,8 +120,8 @@
     "metadata": {
       "scenario": "S5",
       "web_dependent": true,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -139,8 +139,8 @@
     "metadata": {
       "scenario": "S6",
       "web_dependent": false,
-      "reviewer": null,
-      "review_date": null
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13"
     }
   },
   {
@@ -159,8 +159,8 @@
     "metadata": {
       "scenario": "S10",
       "web_dependent": true,
-      "reviewer": null,
-      "review_date": null,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-13",
       "review_note": "The PDFs answer this question, but the user asks for the web. The retriever must call web_search. A PDF search as well is correct, so the routes are web and both."
     }
   }
