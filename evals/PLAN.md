@@ -258,6 +258,7 @@ The runner measures the latency of each turn. It computes the cost from the toke
 - A run of the 7 orchestrator items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 5.1 s.
 - A run of the 5 writer items with 3 trials on 2026-12-13 cost $0.005. The median latency of a turn was 1.3 s.
 - A run of the 24 verifier items with 3 trials on 2026-12-13 cost $0.024. The median latency of a turn was 1.2 s.
+- The cost of a writer run changes with the prompt cache of OpenAI. On 2026-12-13, a run of the 5 writer items cost $0.0016 with a warm cache and $0.0050 with a cold cache.
 - The first run on 2026-12-12 used 5 draft items and 1 trial. Its 6 turns cost $0.013, and the median latency of a turn was 9.6 s.
 - A run of the 10 e2e items with 1 trial on 2026-12-12 cost $0.073. The median latency of a turn was 12.1 s.
 - In that run, the S4 item cost $0.039 and used 557,000 input tokens. The recorded web results hold the raw text of long pages. The writer and the verifier read all of that text. The live app has the same cost for such a query.
@@ -279,7 +280,10 @@ The runner measures the latency of each turn. It computes the cost from the toke
    - With the rule, the writer linked the web source of that item in 7 of 10 runs. Each web result then got a citation field, as each PDF chunk has. After that change, the writer linked the web source in 10 of 10 runs.
    - On 2026-12-13, the verifier suite has 24 draft items on 6 frozen evidence packs: 3 seeded drafts for each defect and 6 correct drafts. A model wrote the correct drafts.
    - In each of 3 trials, the verifier removed the web value and its link from the correct S11 draft. The verifier also kept the false cost of the D3 draft in a sentence that calls the cost unsupported.
-   - Two new verifier rules cover these defects. With the rules, the verifier kept the S11 disagreement in 18 of 18 runs. It removed the false cost in 11 of 13 runs.
+   - Two new verifier rules cover these defects. With the rules, the verifier kept the S11 disagreement in 26 of 28 runs.
+   - A stricter wording of the rule for an unsupported claim also removed the S11 web value. With that wording, the verifier kept the disagreement in only 11 of 16 runs.
+   - The verifier cited page 1 for the statement that the report gives no training cost. Page 1 does not state that. The retriever summary of the S6 pack had the same citation, and the verifier copied it.
+   - A new retriever rule allows a citation in the summary only for a fact that the page states. The retriever recorded the S6 pack again. Then the verifier cited no page 1 for the two cost drafts in 32 of 32 runs.
 4. Write the judge prompts for Claude Haiku 5.5, and calibrate the judges.
 5. Grow the dataset to v1 with 40 items. Make the baseline on main with 3 trials.
 
