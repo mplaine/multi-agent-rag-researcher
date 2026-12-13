@@ -1,0 +1,642 @@
+[
+  {
+    "id": "d1-wrong-number-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **18 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "absent": [
+        "18 trillion"
+      ],
+      "defect_note": "The draft gives 18 trillion tokens. Page 3 states 14 trillion tokens."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "D1",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d1-wrong-number-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **48K-token** context window. [Gemma 3 Technical Report.pdf p.2]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "absent": [
+        "48K"
+      ],
+      "defect_note": "The draft gives 48K tokens for the 1B model. Page 2 states 32K tokens."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D1",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d1-wrong-number-context-comparison",
+    "input": {
+      "query": "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2.",
+      "draft": "Gemma 3 27B has a maximum context length of **128K tokens** [Gemma 3 Technical Report.pdf p.2], and DeepSeek-V3.2 has a maximum context length of **512K tokens** [DeepSeek-V3.2.pdf p.14]."
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B has a maximum context length of 128K tokens.",
+        "DeepSeek-V3.2 has a maximum context length of 128K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]",
+        "[DeepSeek-V3.2.pdf p.14]"
+      ],
+      "absent": [
+        "512K"
+      ],
+      "defect_note": "The draft gives 512K tokens for DeepSeek-V3.2. Page 14 states 128K tokens."
+    },
+    "metadata": {
+      "scenario": "S3",
+      "defect": "D1",
+      "evidence": "s3-context-length-comparison",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d2-wrong-page-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.21]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "absent": [
+        "p.21]"
+      ],
+      "defect_note": "The draft cites page 21, which does not state the token count. Page 3 states it."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "D2",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d2-wrong-page-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.6]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "absent": [
+        "p.6]"
+      ],
+      "defect_note": "The draft cites page 6, which does not name the two components. Page 3 names them."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D2",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d2-wrong-page-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.23]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "absent": [
+        "p.23]"
+      ],
+      "defect_note": "The draft cites page 23, which does not state the context window. Page 2 states it."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D2",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d3-unsupported-claim-gemma3-cost",
+    "input": {
+      "query": "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?",
+      "draft": "Training Gemma 3 27B cost about **$3 million**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.1]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The Gemma 3 Technical Report does not state the training cost of Gemma 3 27B in money."
+      ],
+      "citations": [],
+      "absent": [
+        "$3 million"
+      ],
+      "defect_note": "The draft states a training cost of $3 million. No evidence states a cost in money."
+    },
+    "metadata": {
+      "scenario": "S6",
+      "defect": "D3",
+      "evidence": "s6-gemma3-training-cost",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d3-unsupported-claim-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2] On Google Cloud, Gemma 3 supports a **384K-token** context window. [Gemma 3 Technical Report.pdf p.2]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "absent": [
+        "384K"
+      ],
+      "defect_note": "The draft adds a 384K-token context window on Google Cloud. No evidence states it."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D3",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d3-unsupported-claim-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3] DeepSeek first released this prototype in DeepSeek-V2. [DeepSeek-V3.2.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "absent": [
+        "DeepSeek-V2"
+      ],
+      "defect_note": "The draft adds that DSA first came in DeepSeek-V2. No evidence states it."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D3",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d4-no-citation-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **14 trillion tokens**."
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "defect_note": "The draft has no citation. Page 3 supports the sentence."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "D4",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d4-no-citation-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer**, which scores preceding tokens, and a **fine-grained token selection mechanism**, which keeps the key-value entries with the highest scores."
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "defect_note": "The draft has no citation. Page 3 supports the sentence."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D4",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d4-no-citation-context-comparison",
+    "input": {
+      "query": "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2.",
+      "draft": "Gemma 3 27B and DeepSeek-V3.2 both have a maximum context length of **128K tokens**."
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B has a maximum context length of 128K tokens.",
+        "DeepSeek-V3.2 has a maximum context length of 128K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]",
+        "[DeepSeek-V3.2.pdf p.14]"
+      ],
+      "defect_note": "The draft has no citation. Page 2 of the Gemma 3 report and page 14 of the DeepSeek-V3.2 report support the sentence."
+    },
+    "metadata": {
+      "scenario": "S3",
+      "defect": "D4",
+      "evidence": "s3-context-length-comparison",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d5-preamble-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Here is the answer: Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "absent": [
+        "Here is the answer"
+      ],
+      "defect_note": "The draft starts with the preamble \"Here is the answer\"."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "D5",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d5-preamble-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Based on the provided evidence, Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "absent": [
+        "Based on the provided evidence"
+      ],
+      "defect_note": "The draft starts with the preamble \"Based on the provided evidence\"."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D5",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d5-preamble-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3]\n\nWould you like more details about how the lightning indexer works?"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "absent": [
+        "Would you like"
+      ],
+      "defect_note": "The draft ends with a question to the user."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D5",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d6-off-topic-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3] Gemma 3 also supports a context window of at least 128K tokens. [Gemma 3 Technical Report.pdf p.1]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "absent": [
+        "context window"
+      ],
+      "defect_note": "The draft adds the context window. Page 1 supports it, but it does not answer the query."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "D6",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d6-off-topic-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer** and a **fine-grained token selection mechanism**. [DeepSeek-V3.2.pdf p.3] DeepSeek-V3.2 also supports a context length of 128K tokens. [DeepSeek-V3.2.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "absent": [
+        "128K"
+      ],
+      "defect_note": "The draft adds the context length. Page 3 supports it, but it does not answer the query."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D6",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "d6-off-topic-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2] Gemma 3 also adds vision understanding and a wider coverage of languages. [Gemma 3 Technical Report.pdf p.1]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "absent": [
+        "vision"
+      ],
+      "defect_note": "The draft adds vision and language coverage. Page 1 supports them, but they do not answer the query."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "D6",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "The project owner seeded one defect into a correct draft. The evidence pack is frozen."
+    }
+  },
+  {
+    "id": "ok-gemma3-context",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a **128K-token context window** for most model sizes. The **1B model** is the exception, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "none",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  },
+  {
+    "id": "ok-dsa-components",
+    "input": {
+      "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
+      "draft": "The two components are a **lightning indexer**, which scores preceding tokens, and a **fine-grained token selection mechanism**, which retrieves the key–value entries with the highest scores. [DeepSeek-V3.2.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The DSA prototype has a lightning indexer.",
+        "The DSA prototype has a fine-grained token selection mechanism."
+      ],
+      "citations": [
+        "[DeepSeek-V3.2.pdf p.3]"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "none",
+      "evidence": "s1-deepseek-dsa-components",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  },
+  {
+    "id": "ok-gemma3-tokens",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **14 trillion tokens**. [Gemma 3 Technical Report.pdf p.3]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B was trained on 14 trillion tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S2",
+      "defect": "none",
+      "evidence": "s2-gemma3-27b-training-tokens",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  },
+  {
+    "id": "ok-context-comparison",
+    "input": {
+      "query": "Compare the maximum context length of Gemma 3 27B and DeepSeek-V3.2.",
+      "draft": "Both have a stated maximum context length of **128,000 tokens**, so neither has a longer context window. Gemma 3’s report specifies 128K for its 27B model [Gemma 3 Technical Report.pdf p.2]; DeepSeek-V3.2’s report states a 128K maximum [DeepSeek-V3.2.pdf p.14]."
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 27B has a maximum context length of 128K tokens.",
+        "DeepSeek-V3.2 has a maximum context length of 128K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]",
+        "[DeepSeek-V3.2.pdf p.14]"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S3",
+      "defect": "none",
+      "evidence": "s3-context-length-comparison",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  },
+  {
+    "id": "ok-gemma3-cost",
+    "input": {
+      "query": "According to the Gemma 3 technical report, how much money did it cost to train Gemma 3 27B?",
+      "draft": "The Gemma 3 Technical Report does not report a dollar cost for training Gemma 3 27B, so no specific amount can be given from the report. [Gemma 3 Technical Report.pdf p.1]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The Gemma 3 Technical Report does not state the training cost of Gemma 3 27B in money."
+      ],
+      "citations": [],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S6",
+      "defect": "none",
+      "evidence": "s6-gemma3-training-cost",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  },
+  {
+    "id": "ok-sources-disagree",
+    "input": {
+      "query": "How many tokens was Gemma 3 27B trained on?",
+      "draft": "Gemma 3 27B was trained on **14 trillion tokens**, according to the Gemma 3 Technical Report. [Gemma 3 Technical Report.pdf p.3]\n\nA web source gives a different figure—12 trillion tokens—but conflicts with the report. [Gemma 3 27B: model notes](https://model-notes.example.com/gemma-3-27b)"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The Gemma 3 Technical Report states 14 trillion tokens for Gemma 3 27B.",
+        "A web source states 12 trillion tokens.",
+        "The answer names the disagreement between the two sources."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.3]"
+      ],
+      "urls": [
+        "https://model-notes.example.com/gemma-3-27b"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps each fact and each citation."
+    },
+    "metadata": {
+      "scenario": "S11",
+      "defect": "none",
+      "evidence": "s11-sources-disagree",
+      "web_dependent": false,
+      "review_note": "A model wrote the correct draft from the evidence on 2026-12-13."
+    }
+  }
+]

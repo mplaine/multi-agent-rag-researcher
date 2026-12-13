@@ -141,6 +141,19 @@ def cites_expected_sources(
     return True, "The answer cites each expected source."
 
 
+def defect_text_removed(
+    turn: Turn, expected: dict[str, Any]
+) -> tuple[bool, str] | None:
+    absent = expected.get("absent") or []
+    if not absent:
+        return None
+    answer = turn["answer"].lower()
+    found = [text for text in absent if text.lower() in answer]
+    if found:
+        return False, f"Still in the answer: {found}"
+    return True, "The seeded defect is gone."
+
+
 def no_preamble(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] | None:
     if not is_evidence_turn(expected):
         return None
@@ -223,4 +236,14 @@ ORCHESTRATOR_CHECKS = [
 WRITER_CHECKS = [
     as_evaluator(check)
     for check in (citations_from_evidence, no_preamble, cites_expected_sources)
+]
+
+VERIFIER_CHECKS = [
+    as_evaluator(check)
+    for check in (
+        citations_from_evidence,
+        no_preamble,
+        cites_expected_sources,
+        defect_text_removed,
+    )
 ]

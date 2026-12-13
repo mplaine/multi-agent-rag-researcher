@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from evals import e2e, report, retriever, run, sync_datasets, web
 from evals import orchestrator as orchestrator_suite
+from evals import verifier as verifier_suite
 from evals import writer as writer_suite
 from evals.evaluators import code
 from langchain_core.messages import AIMessage
@@ -349,6 +350,61 @@ def test_cites_expected_sources_needs_each_page_and_each_url():
         False,
         "Not cited: ['[Gemma 3 Technical Report.pdf p.2]']",
     )
+
+
+def test_defect_text_removed_finds_the_seeded_text():
+    check = code.defect_text_removed
+    turn = make_turn(answer="Gemma 3 27B was trained on 14 trillion tokens.")
+
+    assert check(turn, {}) is None
+    assert check(turn, {"absent": ["18 Trillion"]}) == (
+        True,
+        "The seeded defect is gone.",
+    )
+    assert check(turn, {"absent": ["14 TRILLION", "p.21]"]}) == (
+        False,
+        "Still in the answer: ['14 TRILLION']",
+    )
+
+
+def test_verifier_run_item_checks_the_draft_against_the_frozen_evidence(
+    monkeypatch, tmp_path
+):
+    pack = ResearchEvidencePack(
+        query="q",
+        route_used="documents",
+        summary="s",
+        document_evidence={"chunks": [{"citation": CITATION, "content": "128K"}]},
+    )
+    (tmp_path / "pack-1.json").write_text(pack.model_dump_json())
+    monkeypatch.setattr(writer_suite, "EVIDENCE_DIR", tmp_path)
+    seen = {}
+
+    def fake_verifier(
+        *, user_query: str, written_draft: str, evidence_text: str
+    ) -> str:
+        seen.update(query=user_query, draft=written_draft, evidence=evidence_text)
+        return f"128K {CITATION}"
+
+    monkeypatch.setattr(verifier_suite, "verifier_agent", fake_verifier)
+    item = {
+        "input": {"query": "What is Gemma?", "draft": "Here is 128K."},
+        "metadata": {"item_id": "d5-x", "evidence": "pack-1"},
+    }
+
+    [turn] = verifier_suite.run_item(item=item, collection_name="docs_test")["turns"]
+    assert turn["answer"] == f"128K {CITATION}"
+    assert turn["draft"] == "Here is 128K."
+    assert turn["citations"] == [CITATION]
+    assert seen == {
+        "query": "What is Gemma?",
+        "draft": "Here is 128K.",
+        "evidence": pack.formatted(),
+    }
+
+    item["metadata"]["evidence"] = "pack-2"
+    output = verifier_suite.run_item(item=item, collection_name="docs_test")
+    assert output["invalid"].startswith("FileNotFoundError")
 
 
 def test_writer_run_item_reads_the_frozen_evidence(monkeypatch, tmp_path):

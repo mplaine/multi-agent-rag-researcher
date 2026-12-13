@@ -24,9 +24,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run an eval suite and write a report."
     )
-    # ponytail: phase 3 of evals/PLAN.md adds the verifier suite.
     parser.add_argument(
-        "--suite", choices=["e2e", "retriever", "orchestrator", "writer"], required=True
+        "--suite",
+        choices=["e2e", "retriever", "orchestrator", "writer", "verifier"],
+        required=True,
     )
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--items", help="Run only these item IDs, separated by commas.")
@@ -82,11 +83,12 @@ def main(argv: list[str] | None = None) -> int:
 
     from langfuse import get_client
 
-    from evals import e2e, orchestrator, retriever, web, writer
+    from evals import e2e, orchestrator, retriever, verifier, web, writer
     from evals.evaluators.code import (
         E2E_CHECKS,
         ORCHESTRATOR_CHECKS,
         RETRIEVER_CHECKS,
+        VERIFIER_CHECKS,
         WRITER_CHECKS,
     )
     from rag_researcher.cli import initialize_app
@@ -99,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
         "retriever": (retriever.run_item, RETRIEVER_CHECKS),
         "orchestrator": (orchestrator.run_item, ORCHESTRATOR_CHECKS),
         "writer": (writer.run_item, WRITER_CHECKS),
+        "verifier": (verifier.run_item, VERIFIER_CHECKS),
     }[args.suite]
     dataset_path, items = load_items(args.suite, args.items)
     web_client = web.install(record=args.record_web)
@@ -134,7 +137,10 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(
             {
                 "item_id": item["metadata"]["item_id"],
-                "scenario": item["metadata"]["scenario"],
+                # A verifier item reports under its seeded defect, so the report gives a catch rate for each defect.
+                "scenario": item["metadata"].get(
+                    "defect", item["metadata"]["scenario"]
+                ),
                 "trial": item["metadata"]["trial"],
                 "trace_url": langfuse.get_trace_url(trace_id=item_result.trace_id),
                 "invalid": output["invalid"],
