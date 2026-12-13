@@ -102,3 +102,18 @@ def test_orchestration_falls_back_to_the_verified_report(fake_workers, monkeypat
 
     assert run_orchestration(state, verbose=False) == "verified report"
     assert run_orchestration(make_state(), verbose=False).startswith("Stopped")
+
+
+def test_verified_report_keeps_no_link_outside_the_web_results(
+    fake_workers, monkeypatch
+):
+    monkeypatch.setattr(
+        orchestrator,
+        "verifier_agent",
+        lambda **kwargs: "Fact ([paper, p. 3](https://huggingface.co/papers/1)).",
+    )
+    state = make_state(evidence=PACK, written_draft="draft")
+
+    tools_by_name(state)["call_verifier_agent"].invoke({})
+
+    assert state.verification == "Fact (paper, p. 3)."

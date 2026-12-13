@@ -59,3 +59,30 @@ def test_pack_ignores_empty_evidence_dicts():
     )
 
     assert not pack.has_evidence
+
+
+def test_unlink_unknown_urls_keeps_only_web_result_links():
+    pack = ResearchEvidencePack(
+        query="q",
+        route_used="both",
+        summary="",
+        document_evidence={"chunks": [CHUNK]},
+        web_evidence={
+            "results": [RESULT, {"url": "https://en.wikipedia.org/wiki/Foo_(bar)"}]
+        },
+    )
+    text = (
+        "Known [Example](https://example.com/). "
+        "Parentheses [Foo](https://en.wikipedia.org/wiki/Foo_(bar)). "
+        "Made up ([DeepSeek-V3.2 paper, p. 3](https://huggingface.co/papers/2512.02556)). "
+        "Linked PDF [[a.pdf p.1]](https://arxiv.org/abs/1). "
+        "Plain PDF [a.pdf p.1]."
+    )
+
+    assert pack.unlink_unknown_urls(text) == (
+        "Known [Example](https://example.com/). "
+        "Parentheses [Foo](https://en.wikipedia.org/wiki/Foo_(bar)). "
+        "Made up (DeepSeek-V3.2 paper, p. 3). "
+        "Linked PDF [a.pdf p.1]. "
+        "Plain PDF [a.pdf p.1]."
+    )

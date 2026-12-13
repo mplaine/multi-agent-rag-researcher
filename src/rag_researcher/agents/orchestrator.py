@@ -218,12 +218,14 @@ def build_orchestrator_tools(
             )
         if verbose:
             print("[ORCHESTRATOR] Initializing Verifier Agent...")
-        state.verification = verifier_agent(
+        report = verifier_agent(
             user_query=state.user_query,
             written_draft=state.written_draft,
             evidence_text=state.evidence.formatted(),
             verbose=verbose,
         )
+        # The prompts cannot stop a made-up URL, so the code removes each link that is not a web result.
+        state.verification = state.evidence.unlink_unknown_urls(report)
         return with_state(state.verification)
 
     return [
