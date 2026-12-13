@@ -83,6 +83,7 @@ Rules:
 - Use the indexed document titles/topics to decide whether the active PDFs are likely relevant.
 - If the query does not appear related to the indexed document topics and the user is not explicitly asking about the PDFs, go straight to web_search.
 - If retrieve_document returns no relevant chunks and the user is not explicitly asking about the PDFs, call web_search before finishing.
+- If the user asks for a web search, for example "search the web", call web_search, even when the PDFs answer the question.
 - If the user asks only about the PDFs, for example "according to the report", use only retrieve_document, even when the PDFs do not contain the answer.
 - Otherwise, after retrieve_document, check each part of the query against the returned chunks. Call web_search for each part that the chunks do not answer. If the chunks answer every part, finish without web_search.
 - Use the last user query only when the current query is a follow-up that depends on it.
