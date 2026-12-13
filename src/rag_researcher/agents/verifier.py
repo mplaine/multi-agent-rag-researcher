@@ -22,7 +22,7 @@ def verifier_agent(
 
     # The disagreement rule says "is supported" on purpose, because it repeats the words of
     # "Keep only supported statements". On 2026-12-13, this wording kept the S11 disagreement
-    # in 18 of 18 runs. A rule in the active voice kept it in 1 of 10 runs.
+    # in 26 of 28 runs. A rule in the active voice kept it in 1 of 10 runs.
     instructions = """
         Verify the draft against the evidence and the user query, then return only the final answer.
         Start with the answer and make sure it directly answers the user's question.
@@ -37,7 +37,7 @@ def verifier_agent(
         Keep only supported statements.
         If the sources disagree about a fact, keep the disagreement in the final answer.
         Keep the value of each source with its citation, also when one source seems more reliable. Each value is supported by its own source.
-        Write the final answer for a user who did not see the draft. Remove an unsupported claim completely, and do not repeat its value.
+        Write the final answer for a user who did not see the draft. Remove an unsupported claim with no mention of it.
         Add citations at the end of supported sentences.
         Use the exact citation field from Document evidence for PDF citations.
         Use the exact title and exact URL from Web evidence for web citations.
