@@ -224,7 +224,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.record_web
         else "replay: recorded results",
         "Git commit": commit
-        + (" with uncommitted changes" if git("status", "--porcelain") else ""),
+        # A saved baseline of another suite does not change this run.
+        + (
+            " with uncommitted changes"
+            if git("status", "--porcelain", "--", ".", ":(exclude)evals/baselines")
+            else ""
+        ),
         "Langfuse experiment": result.experiment_url or "n/a",
     }
 
