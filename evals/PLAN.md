@@ -164,7 +164,7 @@ Use a code check when code can decide. Use an LLM judge only when code cannot de
 | `defect_text_removed` | verifier | The final report contains no text from the `absent` list of the item, for example the wrong number of a seeded defect. The check skips an item without an `absent` list. |
 | `no_preamble` | writer, verifier, e2e | The answer does not start with "Here is", "Below is" or "Based on". It does not end with a question. |
 | `final_is_verified` | orchestrator, e2e | The final answer is the same as the verifier output. |
-| `completed` | orchestrator, e2e | The orchestrator did not stop at the step limit. |
+| `completed` | orchestrator, e2e | The orchestrator gave an answer that is not empty. |
 
 ### Judge checks
 

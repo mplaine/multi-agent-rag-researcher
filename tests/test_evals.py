@@ -18,9 +18,15 @@ from rag_researcher.agents import orchestrator
 from rag_researcher.agents import retriever as retriever_agent
 from rag_researcher.evidence import ResearchEvidencePack
 from rag_researcher.memory import SessionContext
+from rag_researcher.router import Routing
 
 EVIDENCE = {"class": "evidence_request"}
 CITATION = "[Gemma 3 Technical Report.pdf p.2]"
+
+
+def use_route(monkeypatch, route: str) -> None:
+    routing = Routing(route=route, small_talk_kind="thanks", answers={})  # type: ignore[arg-type]
+    monkeypatch.setattr(orchestrator, "route_turn", lambda *args, **kwargs: routing)
 
 
 def make_turn(**overrides: Any) -> dict[str, Any]:
@@ -136,14 +142,13 @@ def test_citation_check_finds_each_url_in_any_link_form():
     )
 
 
-def test_preamble_verification_and_step_limit():
+def test_preamble_verification_and_empty_answer():
     assert not code.no_preamble(make_turn(answer="Here is the answer."), EVIDENCE)[0]  # type: ignore[index]
     assert not code.no_preamble(make_turn(answer="It is 128K. More?"), EVIDENCE)[0]  # type: ignore[index]
     assert code.final_is_verified(make_turn(), EVIDENCE) is None
     verified = make_turn(verification="report", answer="report")
     assert code.final_is_verified(verified, EVIDENCE)[0]  # type: ignore[index]
-    stopped = make_turn(answer=orchestrator.STEP_LIMIT_REPLY)
-    assert not code.completed(stopped, EVIDENCE)[0]
+    assert not code.completed(make_turn(answer=" "), EVIDENCE)[0]
 
 
 def test_evaluators_skip_invalid_runs_and_checks_that_do_not_apply():
@@ -217,37 +222,32 @@ def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
         summary="Found.",
         document_evidence={"chunks": [{"citation": CITATION}]},
     )
+    # The fake writer sends one model request, so the turn has token counts.
+    model = FakeChatModel(
+        messages=iter(
+            [
+                AIMessage(
+                    content="draft",
+                    usage_metadata={
+                        "input_tokens": 100,
+                        "output_tokens": 10,
+                        "total_tokens": 110,
+                    },
+                    response_metadata={"model_name": "gpt-6-luna"},
+                )
+            ]
+        )
+    )
+    use_route(monkeypatch, "retrieve")
     monkeypatch.setattr(orchestrator, "retriever_agent", lambda query, **kwargs: pack)
-    monkeypatch.setattr(orchestrator, "writer_agent", lambda **kwargs: "draft")
+    monkeypatch.setattr(
+        orchestrator, "writer_agent", lambda **kwargs: model.invoke("write").text
+    )
     monkeypatch.setattr(orchestrator, "verifier_agent", lambda **kwargs: "verified")
     monkeypatch.setattr(orchestrator, "save_evidence", lambda *args: None)
     monkeypatch.setattr(orchestrator, "save_last_user_query", lambda *args: None)
     monkeypatch.setattr(orchestrator, "get_session_context", lambda _: SessionContext())
-
-    def reply(**kwargs: Any) -> AIMessage:
-        return AIMessage(
-            content="",
-            usage_metadata={
-                "input_tokens": 100,
-                "output_tokens": 10,
-                "total_tokens": 110,
-            },
-            response_metadata={"model_name": "gpt-6-luna"},
-            **kwargs,
-        )
-
     calls = ["call_retriever_agent", "call_writer_agent", "call_verifier_agent"]
-    replies = [
-        reply(
-            tool_calls=[
-                {"name": name, "args": {"query": "q"} if i == 0 else {}, "id": f"c{i}"}
-            ]
-        )
-        for i, name in enumerate(calls)
-    ]
-    # The orchestrator sends no request after the verifier, so the last reply stays unused.
-    model = FakeChatModel(messages=iter([*replies, reply()]))
-    monkeypatch.setattr(llm, "get_chat_model", lambda: model)
 
     item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
     output = e2e.run_item(item=item, collection_name="docs_test")
@@ -257,7 +257,7 @@ def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
     assert turn["tool_calls"] == calls
     assert turn["answer"] == "verified"
     assert turn["citations"] == [CITATION]
-    assert turn["usage"] == {"gpt-6-luna": {"input": 300, "cached": 0, "output": 30}}
+    assert turn["usage"] == {"gpt-6-luna": {"input": 100, "cached": 0, "output": 10}}
 
 
 def test_retriever_run_item_records_the_tools_and_the_evidence(monkeypatch):
@@ -308,19 +308,8 @@ def test_orchestrator_run_item_uses_fake_workers_only_during_the_run(monkeypatch
     real_retriever = orchestrator.retriever_agent
     monkeypatch.setattr(orchestrator, "save_evidence", lambda *args: None)
     monkeypatch.setattr(orchestrator, "save_last_user_query", lambda *args: None)
-    monkeypatch.setattr(orchestrator, "get_session_context", lambda _: SessionContext())
+    use_route(monkeypatch, "retrieve")
     calls = ["call_retriever_agent", "call_writer_agent", "call_verifier_agent"]
-    replies = [
-        AIMessage(
-            content="",
-            tool_calls=[
-                {"name": name, "args": {"query": "q"} if i == 0 else {}, "id": name}
-            ],
-        )
-        for i, name in enumerate(calls)
-    ]
-    model = FakeChatModel(messages=iter([*replies, AIMessage(content="")]))
-    monkeypatch.setattr(llm, "get_chat_model", lambda: model)
 
     item = {"input": ["What is Gemma?"], "metadata": {"item_id": "item-1"}}
     output = orchestrator_suite.run_item(item=item, collection_name="docs_test")

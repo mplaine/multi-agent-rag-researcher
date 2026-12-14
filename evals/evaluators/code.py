@@ -9,15 +9,15 @@ from typing import Any
 
 from langfuse import Evaluation
 
-from rag_researcher.agents.orchestrator import OUT_OF_SCOPE_REPLY, STEP_LIMIT_REPLY
+from rag_researcher.agents.orchestrator import OUT_OF_SCOPE_REPLY
+from rag_researcher.agents.orchestrator import RETRIEVER_STEP as RETRIEVER
+from rag_researcher.agents.orchestrator import REUSE_STEP as REUSE
+from rag_researcher.agents.orchestrator import VERIFIER_STEP as VERIFIER
+from rag_researcher.agents.orchestrator import WRITER_STEP as WRITER
 
 Turn = dict[str, Any]
 Check = Callable[[Turn, dict[str, Any]], tuple[bool, str] | None]
 
-RETRIEVER = "call_retriever_agent"
-REUSE = "reuse_cached_evidence"
-WRITER = "call_writer_agent"
-VERIFIER = "call_verifier_agent"
 EVIDENCE_TOOLS = {RETRIEVER, REUSE}
 PREAMBLES = ("here is", "here's", "below is", "based on")
 
@@ -176,8 +176,8 @@ def final_is_verified(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str] 
 
 
 def completed(turn: Turn, expected: dict[str, Any]) -> tuple[bool, str]:
-    if turn["answer"] == STEP_LIMIT_REPLY:
-        return False, "The orchestrator stopped at the step limit."
+    if not turn["answer"].strip():
+        return False, "The orchestrator gave an empty answer."
     return True, "The orchestrator finished the turn."
 
 

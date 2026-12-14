@@ -12,13 +12,6 @@ from langchain_core.tracers.schemas import Run
 from evals.web import current_item
 from rag_researcher.agents import orchestrator_agent
 
-ORCHESTRATOR_TOOLS = {
-    "reuse_cached_evidence",
-    "call_retriever_agent",
-    "call_writer_agent",
-    "call_verifier_agent",
-}
-
 
 def tool_calls(runs: Iterable[Run], names: set[str]) -> list[str]:
     """Return the names of the tool calls in names, in the order of their start."""
@@ -68,7 +61,8 @@ def run_item(*, item: dict[str, Any], collection_name: str) -> dict[str, Any]:
                     # The judges read the evidence that the writer and the verifier read.
                     "evidence": evidence.model_dump() if evidence else None,
                     "verification": state.verification,
-                    "tool_calls": tool_calls(runs.traced_runs, ORCHESTRATOR_TOOLS),
+                    # The orchestrator steps use the names of the first_tool labels.
+                    "tool_calls": state.steps,
                     "web_searches": len(tool_calls(runs.traced_runs, {"web_search"})),
                     "route_used": evidence.route_used if evidence else None,
                     "citations": [

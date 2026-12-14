@@ -152,12 +152,3 @@ def test_run_returns_none_when_the_model_keeps_calling_tools(use_model):
     # The tools of the last request run, and no request follows them.
     assert len(model.requests) == 2
     assert received == ["q", "q"]
-
-
-def test_stop_when_ends_the_run_before_the_next_request(use_model):
-    model = use_model(tool_call("search", {"query": "q"}), AIMessage("answer"))
-
-    assert run(tools=[search], stop_when=lambda: bool(received)) is None
-    # The tool runs, and no request follows it.
-    assert len(model.requests) == 1
-    assert received == ["q"]
