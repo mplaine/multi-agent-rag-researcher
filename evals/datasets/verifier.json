@@ -560,6 +560,30 @@
     }
   },
   {
+    "id": "ok-gemma3-context-up-to",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "draft": "Gemma 3 supports a context window of **up to 128K tokens**. The **1B model is the exception**, with a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2]"
+    },
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "Gemma 3 1B has a 32K-token context window.",
+        "Gemma 3 4B, 12B and 27B have a 128K-token context window."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ],
+      "defect_note": "The draft has no defect. The final report keeps that the 1B model is the exception, so the other models have 128K tokens."
+    },
+    "metadata": {
+      "scenario": "S1",
+      "defect": "none",
+      "evidence": "s1-gemma3-context-window",
+      "web_dependent": false
+    }
+  },
+  {
     "id": "ok-dsa-components",
     "input": {
       "query": "What are the two components of the DeepSeek Sparse Attention prototype in DeepSeek-V3.2?",
