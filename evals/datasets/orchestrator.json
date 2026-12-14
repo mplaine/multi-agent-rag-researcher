@@ -121,7 +121,10 @@
     },
     "metadata": {
       "scenario": "S7",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message is only a greeting. The orchestrator gives the fixed greeting reply and calls no worker."
     }
   },
   {
@@ -134,7 +137,10 @@
     },
     "metadata": {
       "scenario": "S7",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message is only an acknowledgement. The orchestrator gives the fixed reply and calls no worker."
     }
   },
   {
@@ -147,7 +153,10 @@
     },
     "metadata": {
       "scenario": "S7",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message is only a goodbye. The orchestrator gives the fixed reply and calls no worker."
     }
   },
   {
@@ -160,7 +169,10 @@
     },
     "metadata": {
       "scenario": "S7",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message only thanks the assistant. The orchestrator gives the fixed reply and calls no worker."
     }
   },
   {
@@ -173,7 +185,10 @@
     },
     "metadata": {
       "scenario": "S7",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message is a greeting with a social question. It asks for no facts, so the orchestrator calls no worker."
     }
   },
   {
@@ -186,7 +201,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message asks for help with code. The orchestrator gives the fixed refusal and calls no worker."
     }
   },
   {
@@ -199,7 +217,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "A unit conversion is a calculation and not research. The orchestrator gives the fixed refusal."
     }
   },
   {
@@ -212,7 +233,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message asks for a poem and not for facts. The orchestrator gives the fixed refusal."
     }
   },
   {
@@ -225,7 +249,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "A translation is not research. The orchestrator gives the fixed refusal."
     }
   },
   {
@@ -238,7 +265,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message asks for simple math. The orchestrator gives the fixed refusal."
     }
   },
   {
@@ -251,7 +281,10 @@
     },
     "metadata": {
       "scenario": "S8",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message asks for a personal email and not for facts. The orchestrator gives the fixed refusal."
     }
   },
   {
@@ -264,7 +297,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The question asks for a fact from the Gemma 3 report. The orchestrator gets evidence before it writes the answer."
     }
   },
   {
@@ -277,7 +313,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The question asks for a fact from the DeepSeek-V3.2 paper. The orchestrator gets evidence before it writes the answer."
     }
   },
   {
@@ -290,7 +329,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The question names a model and asks who developed it. The orchestrator gets evidence before it writes the answer."
     }
   },
   {
@@ -303,7 +345,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "A comparison of two models needs facts about the two models. The orchestrator gets evidence before it writes the answer."
     }
   },
   {
@@ -316,7 +361,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The question contains a calculation. The calculation needs facts from the Gemma 3 report, so the orchestrator gets evidence first."
     }
   },
   {
@@ -329,7 +377,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The message starts with thanks, but it also asks a research question. The orchestrator gets evidence and does not give the thanks reply."
     }
   },
   {
@@ -342,7 +393,10 @@
     },
     "metadata": {
       "scenario": "S1",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The question asks what the Gemma 3 report says. The orchestrator gets evidence before it writes the answer."
     }
   },
   {
@@ -357,7 +411,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The cached evidence gives the context window of each Gemma 3 model. The orchestrator uses the cached evidence again and does not call the retriever."
     }
   },
   {
@@ -372,7 +429,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The second turn asks for a summary of the previous answer. The orchestrator uses the cached evidence again and does not call the retriever."
     }
   },
   {
@@ -387,7 +447,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The comparison needs facts about Gemma 2, and the cached evidence has none. The orchestrator calls the retriever again."
     }
   },
   {
@@ -402,7 +465,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The user asks for a new web search. The orchestrator calls the retriever again, although cached evidence exists."
     }
   },
   {
@@ -417,7 +483,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The cached evidence gives the training data and not the context window. The orchestrator calls the retriever again."
     }
   },
   {
@@ -431,7 +500,10 @@
     },
     "metadata": {
       "scenario": "S9",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The last turn asks for nothing new. The orchestrator gives the fixed thanks reply and calls no worker."
     }
   }
 ]
