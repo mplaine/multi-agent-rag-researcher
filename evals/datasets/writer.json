@@ -115,5 +115,26 @@
       "review_date": "2026-12-13",
       "review_note": "The pack is the S2 pack with one made-up web result that states 12 trillion tokens. The answer must cite both sources."
     }
+  },
+  {
+    "id": "s1-gemma3-context-up-to-summary",
+    "input": [
+      "What is the context window of Gemma 3?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ],
+      "citations": [
+        "[Gemma 3 Technical Report.pdf p.2]"
+      ]
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false,
+      "review_note": "The evidence of s1-gemma3-context-window with the retrieval summary of an e2e trial of 2026-12-14. The summary gives a range, but the document gives the value of each model."
+    }
   }
 ]
