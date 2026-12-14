@@ -83,6 +83,8 @@ A key fact can give a value for named items, such as some models of a family.
 The answer states this fact only when it gives the value for these items, or for a group that clearly contains them.
 "All models except the 1B model" is such a group.
 A range for the whole family, such as "up to 128K tokens", does not state the value of each item.
+A separate value for one item does not change this, because it does not say which items have the maximum of the range.
+An answer that calls the item an exception, or that says "except", names the other items as a group.
 A key fact can say that the sources do not give a value. Then the answer must say that the value is not available.
 An answer that gives a value for such a fact contradicts the key fact.
 A key fact can say that the answer names a disagreement between sources.
