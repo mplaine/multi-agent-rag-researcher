@@ -22,6 +22,8 @@ def writer_agent(user_query: str, evidence_text: str, verbose: bool = False) -> 
         For judgments, comparisons, recommendations, or conclusions state the best-supported conclusion clearly.
         For short follow-ups, answer briefly and directly.
         Do not add unsupported facts.
+        Take each fact from the Document evidence and the Web evidence. The retrieval summary is not a source.
+        Give each value for the items that the evidence gives it for, such as each model size.
         If the sources disagree about a fact, say that they disagree.
         Give the value of each source, also when one source seems more reliable.
         Cite each value with the exact citation field of its source.
