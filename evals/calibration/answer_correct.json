@@ -933,6 +933,8 @@
     "metadata": {
       "source": "A real e2e answer of 2026-12-14.",
       "origin": "e2e/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
       "review_note": "The 1B model is the exception, so the answer states that the other models have 128K tokens."
     }
   },
@@ -952,6 +954,8 @@
     "metadata": {
       "source": "A real e2e answer of 2026-12-14.",
       "origin": "e2e/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
       "review_note": "The answer gives the value of each named model. A context window is a maximum, so 'up to' does not change the value."
     }
   }

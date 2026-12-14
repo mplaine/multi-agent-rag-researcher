@@ -134,6 +134,8 @@
     "metadata": {
       "scenario": "S1",
       "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
       "review_note": "The evidence of s1-gemma3-context-window with the retrieval summary of an e2e trial of 2026-12-14. The summary gives a range, but the document gives the value of each model."
     }
   }

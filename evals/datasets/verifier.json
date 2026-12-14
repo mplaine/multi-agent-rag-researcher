@@ -580,7 +580,10 @@
       "scenario": "S1",
       "defect": "none",
       "evidence": "s1-gemma3-context-window",
-      "web_dependent": false
+      "web_dependent": false,
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "A model wrote the draft from the evidence in an e2e trial on 2026-12-14. The draft keeps that the 1B model is the exception."
     }
   },
   {
