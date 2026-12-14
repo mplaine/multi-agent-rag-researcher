@@ -18,6 +18,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.runnables.config import var_child_runnable_config
 from langchain_core.tools import BaseTool
 from langfuse.langchain import CallbackHandler
+from pydantic import BaseModel
 
 from rag_researcher.config import LLM_MODEL, REASONING_EFFORT
 
@@ -59,6 +60,29 @@ def one_tool_call_at_a_time(
     )
 
 
+def tracing_config() -> RunnableConfig:
+    """Return the config that makes Langfuse record a LangChain run in the current trace."""
+    # A run inside another LangChain run gets these settings from that run.
+    # The tools of an agent run one after another.
+    return (
+        {}
+        if var_child_runnable_config.get()
+        else {"callbacks": [CallbackHandler()], "max_concurrency": 1}
+    )
+
+
+def ask_model[Answer: BaseModel](
+    *, name: str, schema: type[Answer], prompt: str
+) -> Answer:
+    """Send one request to the chat model and return the reply as an instance of schema.
+
+    Langfuse shows the request with the given name.
+    """
+    model = get_chat_model().model_copy(update={"name": name})
+    reply = model.with_structured_output(schema).invoke(prompt, config=tracing_config())
+    return schema.model_validate(reply)
+
+
 def run_agent(
     *,
     name: str,
@@ -90,16 +114,10 @@ def run_agent(
         name=name,
     )
     # Langfuse records the agent steps, the model calls and the tool calls in the current trace.
-    # The orchestrator tools change one shared state, so the tool calls run one after another.
-    # An agent that runs in a tool of another agent gets these settings from that agent.
-    config: RunnableConfig = (
-        {}
-        if var_child_runnable_config.get()
-        else {"callbacks": [CallbackHandler()], "max_concurrency": 1}
-    )
     try:
         result = agent.invoke(
-            {"messages": [{"role": "user", "content": input_text}]}, config=config
+            {"messages": [{"role": "user", "content": input_text}]},
+            config=tracing_config(),
         )
     except ModelCallLimitExceededError:
         return None

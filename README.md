@@ -93,6 +93,7 @@ The orchestrator coordinates the three worker agents: Retriever, Writer, and Ver
 -   During the session, the latest query and retrieved evidence are stored in memory for follow-up questions.
 -   In follow-up questions, the orchestrator may reuse cached evidence instead of calling the Retriever Agent again, then continue with the Writer Agent and Verifier Agent to generate the final response.
 -   The code runs the steps in a fixed order, so no model plans the steps. A routing call to Jev takes about 0.2 s.
+-   If Jev fails, the LLM answers the same questions, and the same code selects the route. This fallback takes about 3 s.
 
 Note: The orchestrator has a guardrail that keeps the system focused on research and factual questions. It refuses unrelated general tasks such as coding help or simple math because the goal of the system is to function as a research assistant.
 
@@ -169,6 +170,8 @@ cp .env.example .env
 
 4. Open `.env` and set `OPENAI_API_KEY`, `TAVILY_API_KEY` and `TYPESAFE_API_KEY` to your API keys.
 
+    Without `TYPESAFE_API_KEY`, the LLM routes each turn, and each turn takes about 3 s more.
+
     To send traces to Langfuse, also set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. See [Trace with Langfuse](#trace-with-langfuse).
 
     To run the evaluation suites, also set `ANTHROPIC_API_KEY`. See [Evaluate the agents](#evaluate-the-agents).
@@ -220,7 +223,7 @@ The app sends traces to [Langfuse](https://langfuse.com) when `.env` contains th
 
 Each question makes one trace with the name `answer-query`. The trace contains these observations:
 
--   The routing call to Jev, `route-turn`, with the answers, the route and the token usage
+-   The routing call to Jev, `route-turn`, with the answers, the route and the token usage. If Jev fails, `route-turn` has the level `WARNING` and contains the `route-turn-fallback` model call.
 -   The agents: `retriever-agent`, `writer-agent` and `verifier-agent`
 -   The tool calls of the agents, such as `retrieve_document` and `web_search`
 -   The model calls, with the model name, the token usage and the cost: `plan-retrieval`, `draft-report` and `check-report`

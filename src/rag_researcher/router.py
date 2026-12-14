@@ -1,24 +1,33 @@
 """The router selects the route of each user turn.
 
 Jev, the System One model of TypeSafe, answers yes/no questions about the turn.
+If Jev fails, the LLM answers the same questions.
 The code turns the answers into a route. All the question texts and the thresholds are in this file.
 """
 
+import json
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Literal
 
 from langfuse import get_client, observe
+from pydantic import create_model
 from typesafe_sdk import (
     Choice,
     ChoiceAnswer,
     Noul,
     NoulAnswer,
     NoulCriteria,
+    RetryPolicy,
     TypeSafeClient,
+    TypeSafeError,
 )
 
 from rag_researcher.evidence import ResearchEvidencePack
+from rag_researcher.llm import ask_model
+
+logger = logging.getLogger(__name__)
 
 JEV_MODEL = "jev-1.14.0"
 # A probability of YES or more is a yes. A probability of NO or less is a no.
@@ -96,7 +105,8 @@ class Routing:
 @lru_cache(maxsize=1)
 def get_client_for_jev() -> TypeSafeClient:
     # The client reads TYPESAFE_API_KEY from the environment.
-    return TypeSafeClient(model=JEV_MODEL, timeout=10)
+    # A Jev call takes about 0.3 s. After a timeout of 1 s and one retry, the LLM answers.
+    return TypeSafeClient(model=JEV_MODEL, timeout=1, retry=RetryPolicy(max_retries=1))
 
 
 def build_state(
@@ -118,7 +128,7 @@ def build_state(
 
 
 def decide(answers: dict[str, Any], *, has_cached_evidence: bool) -> Route:
-    """Return the route for the answers of Jev."""
+    """Return the route for the answers of Jev or of the LLM."""
     asks_for_facts = answers["asks_for_facts"]
     if asks_for_facts < YES and answers["is_small_talk"] >= YES:
         return "social"
@@ -136,6 +146,69 @@ def decide(answers: dict[str, Any], *, has_cached_evidence: bool) -> Route:
     return "retrieve"
 
 
+def ask_jev(state: dict[str, Any], questions: dict[str, Any]) -> dict[str, Any]:
+    """Ask Jev the questions and return its answers."""
+    response = get_client_for_jev().system_one(state=state, questions=questions)
+    # The router asks only Noul and Choice questions.
+    answers: dict[str, Any] = {}
+    for key, answer in response.answers.items():
+        if isinstance(answer, NoulAnswer):
+            answers[key] = answer.noul
+        elif isinstance(answer, ChoiceAnswer):
+            answers[key] = answer.choice
+    get_client().update_current_generation(
+        model=response.model,
+        usage_details={
+            "input": response.usage.input_tokens or 0,
+            "output": response.usage.output_tokens or 0,
+        },
+    )
+    return answers
+
+
+def question_text(key: str, question: Noul | Choice) -> str:
+    """Return one question of Jev as a line of the LLM prompt."""
+    text = f"- {key}: {question.instructions}"
+    if isinstance(question, Choice):
+        options = "; ".join(
+            f"{name}: {meaning}" for name, meaning in question.criteria.items()
+        )
+        return f"{text} Options: {options}"
+    criteria = question.criteria or {}
+    yes, no = criteria.get("true"), criteria.get("false")
+    return text + (f" Yes: {yes}" if yes else "") + (f" No: {no}" if no else "")
+
+
+def ask_llm(state: dict[str, Any], questions: dict[str, Any]) -> dict[str, Any]:
+    """Ask the LLM the questions of Jev and return the answers in the form of Jev answers."""
+    # The LLM answers yes or no. A yes becomes the probability 1.0, and a no becomes 0.0.
+    fields: dict[str, Any] = {
+        key: (
+            Literal[tuple(question.criteria)]  # type: ignore[valid-type]
+            if isinstance(question, Choice)
+            else bool,
+            ...,
+        )
+        for key, question in questions.items()
+    }
+    lines = "\n".join(
+        question_text(key, question) for key, question in questions.items()
+    )
+    prompt = (
+        "Answer each question about the JSON state below.\n\n"
+        f"Questions:\n{lines}\n\nState:\n{json.dumps(state, ensure_ascii=False)}"
+    )
+    reply = ask_model(
+        name="route-turn-fallback",
+        schema=create_model("RouterAnswers", **fields),
+        prompt=prompt,
+    )
+    return {
+        key: float(value) if isinstance(value, bool) else value
+        for key, value in reply.model_dump().items()
+    }
+
+
 @observe(
     name="route-turn", as_type="generation", capture_input=False, capture_output=False
 )
@@ -146,33 +219,28 @@ def route_turn(
     cached_query: str,
     cached_evidence: ResearchEvidencePack | None,
 ) -> Routing:
-    """Ask Jev about the turn and return its route. An API error goes to the caller."""
+    """Ask Jev about the turn and return its route. If Jev fails, the LLM answers the questions."""
     state = build_state(message, previous_message, cached_query, cached_evidence)
     questions = (
         TURN_QUESTIONS
         | (FOLLOW_UP_QUESTIONS if previous_message else {})
         | (CACHE_QUESTIONS if cached_evidence else {})
     )
-    response = get_client_for_jev().system_one(state=state, questions=questions)
-    # The router asks only Noul and Choice questions.
-    answers: dict[str, Any] = {}
-    for key, answer in response.answers.items():
-        if isinstance(answer, NoulAnswer):
-            answers[key] = answer.noul
-        elif isinstance(answer, ChoiceAnswer):
-            answers[key] = answer.choice
+    try:
+        answers = ask_jev(state, questions)
+    except TypeSafeError as error:
+        # A missing key, a timeout or an outage of Jev must not stop the turn.
+        logger.warning("Jev failed, so the LLM routes the turn: %s", error)
+        get_client().update_current_generation(
+            level="WARNING", status_message=f"Jev failed: {error}"
+        )
+        answers = ask_llm(state, questions)
     routing = Routing(
         route=decide(answers, has_cached_evidence=cached_evidence is not None),
         small_talk_kind=answers["small_talk_kind"],
         answers=answers,
     )
     get_client().update_current_generation(
-        model=response.model,
-        input=state,
-        output={"route": routing.route, **answers},
-        usage_details={
-            "input": response.usage.input_tokens or 0,
-            "output": response.usage.output_tokens or 0,
-        },
+        input=state, output={"route": routing.route, **answers}
     )
     return routing

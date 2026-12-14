@@ -1,7 +1,8 @@
 from typing import Any
 
 import pytest
-from typesafe_sdk import SystemOneResponse
+from pydantic import ValidationError
+from typesafe_sdk import SystemOneResponse, TypeSafeError
 
 from rag_researcher import router
 from rag_researcher.evidence import ResearchEvidencePack
@@ -117,3 +118,53 @@ def test_route_turn_asks_the_follow_up_and_cache_questions_only_when_needed(
     # Each Noul answers 0.9, so the new-search question sends the turn to retrieval.
     assert follow_up.route == "retrieve"
     assert follow_up.small_talk_kind == "greeting"
+
+
+def fail_jev() -> Any:
+    raise TypeSafeError("No API key was provided.")
+
+
+def test_the_llm_answers_the_same_questions_when_jev_fails(monkeypatch):
+    requests: list[dict[str, Any]] = []
+    llm_answers = {
+        "asks_for_facts": False,
+        "is_small_talk": True,
+        "small_talk_kind": "thanks",
+        "reworks_previous_answer": False,
+        "cached_evidence_answers": True,
+        "asks_for_new_search": False,
+    }
+
+    def fake_ask_model(*, name: str, schema: Any, prompt: str) -> Any:
+        requests.append({"name": name, "schema": schema, "prompt": prompt})
+        return schema(**llm_answers)
+
+    monkeypatch.setattr(router, "get_client_for_jev", fail_jev)
+    monkeypatch.setattr(router, "ask_model", fake_ask_model)
+
+    routing = router.route_turn(
+        "Thanks!",
+        previous_message="What is Gemma 3?",
+        cached_query="What is Gemma 3?",
+        cached_evidence=PACK,
+    )
+
+    assert routing.route == "social"
+    assert routing.small_talk_kind == "thanks"
+    # A yes becomes 1.0 and a no becomes 0.0, so decide() reads the two kinds of answers in the same way.
+    assert routing.answers["is_small_talk"] == 1.0
+    assert routing.answers["asks_for_facts"] == 0.0
+    [request] = requests
+    assert request["name"] == "route-turn-fallback"
+    # The prompt holds each question, the criteria and the state.
+    questions = (
+        router.TURN_QUESTIONS | router.FOLLOW_UP_QUESTIONS | router.CACHE_QUESTIONS
+    )
+    for question in questions.values():
+        assert question.instructions in request["prompt"]
+    assert "No: The message is small talk" in request["prompt"]
+    assert "thanks: The user thanks the assistant." in request["prompt"]
+    assert PACK.summary in request["prompt"]
+    # The schema accepts only the options of the Choice question.
+    with pytest.raises(ValidationError):
+        request["schema"](**llm_answers | {"small_talk_kind": "farewell"})
