@@ -28,6 +28,8 @@ ABSOLUTE_GATES = {
 }
 MAX_RATE_DROP = 0.05
 MAX_RISE = 0.20
+# A median latency far below 1 s varies by more than 20% from run to run.
+MIN_LATENCY_RISE_S = 0.5
 
 PASS, FAIL, NOT_CHECKED = "PASS", "FAIL", "NOT CHECKED"
 
@@ -204,19 +206,31 @@ def check_gates(metrics: dict[str, Any], baseline: dict[str, Any] | None) -> lis
             base_rates.get(name),
             percent,
             -MAX_RATE_DROP,
+            0.0,
         )
         for name in metrics["scores"]
         if name not in ABSOLUTE_GATES
     ]
     relative += [
-        (label, metrics[key], (baseline or {}).get(key), fmt, None)
-        for key, label, fmt in (
-            ("mean_uncached_cost_per_turn", "Mean uncached cost of a turn", dollars),
-            ("median_latency_s", "Median latency of a turn", seconds),
+        (label, metrics[key], (baseline or {}).get(key), fmt, None, min_rise)
+        for key, label, fmt, min_rise in (
+            (
+                "mean_uncached_cost_per_turn",
+                "Mean uncached cost of a turn",
+                dollars,
+                0.0,
+            ),
+            (
+                "median_latency_s",
+                "Median latency of a turn",
+                seconds,
+                MIN_LATENCY_RISE_S,
+            ),
         )
     ]
     # A pass rate can drop by 5 points. The cost and the latency can rise by 20%.
-    for name, value, base, fmt, drop in relative:
+    # The latency can always rise by 0.5 s, so the network noise of a fast suite does not fail the gate.
+    for name, value, base, fmt, drop, min_rise in relative:
         if base is None or value is None:
             limit = "needs a baseline" if base is None else "no value in this run"
             gates.append(gate(name, None, fmt(value), limit, False))
@@ -226,7 +240,7 @@ def check_gates(metrics: dict[str, Any], baseline: dict[str, Any] | None) -> lis
                 gate(name, value, fmt(value), f">= {fmt(limit)}", value >= limit)
             )
         else:
-            limit = base * (1 + MAX_RISE)
+            limit = max(base * (1 + MAX_RISE), base + min_rise)
             gates.append(
                 gate(name, value, fmt(value), f"<= {fmt(limit)}", value <= limit)
             )

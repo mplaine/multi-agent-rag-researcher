@@ -526,6 +526,24 @@ def test_gates_and_exit_codes():
     assert report.exit_code(invalid, report.check_gates(invalid, None)) == 2
 
 
+def test_the_latency_gate_allows_a_small_absolute_rise():
+    metrics = report.compute_metrics([make_row("a", 1)])
+
+    def latency_gate(median: float, base: float) -> str:
+        gates = report.check_gates(
+            metrics | {"median_latency_s": median}, {"median_latency_s": base}
+        )
+        return next(
+            g["result"] for g in gates if g["gate"] == "Median latency of a turn"
+        )
+
+    # A fast suite can rise by 0.5 s, because 20% of 0.18 s is less than the noise of a network call.
+    assert latency_gate(0.3, base=0.18) == report.PASS
+    assert latency_gate(0.7, base=0.18) == report.FAIL
+    # A slow suite keeps the limit of 20%.
+    assert latency_gate(12.5, base=10.0) == report.FAIL
+
+
 def test_the_cost_gate_ignores_the_prompt_cache():
     def run_with(cached: int) -> dict[str, Any]:
         usage = {"gpt-6-luna": {"input": 1000, "cached": cached, "output": 100}}
