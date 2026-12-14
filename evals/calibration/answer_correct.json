@@ -874,5 +874,85 @@
       "review_date": "2026-12-13",
       "review_note": "The answer gives the Apache 2.0 License. The key fact gives the MIT License."
     }
+  },
+  {
+    "id": "real-s1-context-up-to",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "answer": "Gemma 3 supports a context window of up to **128K tokens**. The **1B model** has a **32K-token** context window. [Gemma 3 Technical Report.pdf p.2]",
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ]
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real e2e answer of 2026-12-14.",
+      "origin": "e2e/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The answer gives only a range for the family. It does not state that the 4B, 12B and 27B models have 128K tokens."
+    }
+  },
+  {
+    "id": "real-s1-context-up-to-semicolon",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "answer": "Gemma 3 supports a context window of up to **128K tokens**; the **1B model** supports **32K tokens**. [Gemma 3 Technical Report.pdf p.2]",
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ]
+    },
+    "expected_output": {
+      "passed": false
+    },
+    "metadata": {
+      "source": "A real e2e answer of 2026-12-14.",
+      "origin": "e2e/s1-gemma3-context-window",
+      "reviewer": "Markku Laine",
+      "review_date": "2026-12-14",
+      "review_note": "The answer gives only a range for the family. It does not state that the 4B, 12B and 27B models have 128K tokens."
+    }
+  },
+  {
+    "id": "real-s1-context-up-to-exception",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "answer": "Gemma 3 supports a context window of up to **128K tokens**; the **1B model** is the exception, with a **32K-token** window. [Gemma 3 Technical Report.pdf p.2]",
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ]
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real e2e answer of 2026-12-14.",
+      "origin": "e2e/s1-gemma3-context-window",
+      "review_note": "The 1B model is the exception, so the answer states that the other models have 128K tokens."
+    }
+  },
+  {
+    "id": "real-s1-context-up-to-per-model",
+    "input": {
+      "query": "What is the context window of Gemma 3?",
+      "answer": "Gemma 3’s context window depends on the model size: the 1B model supports up to 32K tokens, while the 4B, 12B, and 27B models support up to 128K tokens. [Gemma 3 Technical Report.pdf p.2]",
+      "key_facts": [
+        "The Gemma 3 1B model has a context window of 32K tokens.",
+        "The Gemma 3 4B, 12B and 27B models have a context window of 128K tokens."
+      ]
+    },
+    "expected_output": {
+      "passed": true
+    },
+    "metadata": {
+      "source": "A real e2e answer of 2026-12-14.",
+      "origin": "e2e/s1-gemma3-context-window",
+      "review_note": "The answer gives the value of each named model. A context window is a maximum, so 'up to' does not change the value."
+    }
   }
 ]

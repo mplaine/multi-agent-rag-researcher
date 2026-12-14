@@ -79,6 +79,10 @@ The answer passes when both of these conditions are true:
 
 Do not judge the citations, the style or the length of the answer.
 An extra fact that does not contradict a key fact does not make the answer fail.
+A key fact can give a value for named items, such as some models of a family.
+The answer states this fact only when it gives the value for these items, or for a group that clearly contains them.
+"All models except the 1B model" is such a group.
+A range for the whole family, such as "up to 128K tokens", does not state the value of each item.
 A key fact can say that the sources do not give a value. Then the answer must say that the value is not available.
 An answer that gives a value for such a fact contradicts the key fact.
 A key fact can say that the answer names a disagreement between sources.
