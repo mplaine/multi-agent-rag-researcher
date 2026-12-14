@@ -130,3 +130,18 @@ def test_direct_reply_keeps_no_link_outside_the_web_results(fake_workers, monkey
     assert (
         run_orchestration(make_state(evidence=PACK), verbose=False) == "Fact (paper)."
     )
+
+
+def test_orchestration_stops_when_the_verified_report_exists(fake_workers, monkeypatch):
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        orchestrator, "run_agent", lambda **kwargs: calls.append(kwargs)
+    )
+    state = make_state()
+
+    run_orchestration(state, verbose=False)
+
+    stop_when = calls[0]["stop_when"]
+    assert not stop_when()
+    state.verification = "verified report"
+    assert stop_when()

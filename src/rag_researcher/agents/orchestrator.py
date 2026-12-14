@@ -239,6 +239,7 @@ def build_orchestrator_tools(
 # Run the orchestrator agent and return the final answer.
 def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
     # The orchestrator sends 4 model requests or fewer.
+    # The run ends when the verified report exists, because no step follows the verifier.
     reply = run_agent(
         name="orchestrator-agent",
         model_call_name="plan-next-step",
@@ -249,12 +250,12 @@ def run_orchestration(state: OrchestratorState, *, verbose: bool) -> str:
         ),
         tools=build_orchestrator_tools(state, verbose=verbose),
         max_model_calls=4,
+        stop_when=lambda: bool(state.verification),
     )
 
     if reply is None and verbose:
         print("[ORCHESTRATOR] Workflow complete.")
-    # The verified report is the answer. The orchestrator model can change the citations
-    # in its reply, so the function ignores that reply.
+    # The verified report is the answer.
     if state.verification:
         save_last_user_query(state.session_id, state.user_query)
         return state.verification

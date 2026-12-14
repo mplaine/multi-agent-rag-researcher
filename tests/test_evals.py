@@ -245,6 +245,7 @@ def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
         )
         for i, name in enumerate(calls)
     ]
+    # The orchestrator sends no request after the verifier, so the last reply stays unused.
     model = FakeChatModel(messages=iter([*replies, reply()]))
     monkeypatch.setattr(llm, "get_chat_model", lambda: model)
 
@@ -256,7 +257,7 @@ def test_run_item_records_the_tool_calls_and_the_tokens(monkeypatch):
     assert turn["tool_calls"] == calls
     assert turn["answer"] == "verified"
     assert turn["citations"] == [CITATION]
-    assert turn["usage"] == {"gpt-6-luna": {"input": 400, "cached": 0, "output": 40}}
+    assert turn["usage"] == {"gpt-6-luna": {"input": 300, "cached": 0, "output": 30}}
 
 
 def test_retriever_run_item_records_the_tools_and_the_evidence(monkeypatch):
