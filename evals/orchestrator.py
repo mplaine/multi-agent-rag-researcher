@@ -21,11 +21,29 @@ TRAINING = (
     "Gemma 3 27B was trained on 14 trillion tokens",
     "[Gemma 3 Technical Report.pdf p.3]",
 )
+ORIGIN = (
+    "The Gemma Team at Google DeepMind developed Gemma 3. "
+    "The Gemma 3 models range from 1 to 27 billion parameters",
+    "[Gemma 3 Technical Report.pdf p.1]",
+)
+SPARSE_ATTENTION = (
+    "The only architectural change of DeepSeek-V3.2 is DeepSeek Sparse Attention (DSA). "
+    "The DSA prototype has a lightning indexer and a fine-grained token selection mechanism",
+    "[DeepSeek-V3.2.pdf p.3]",
+)
+# The first fact with a keyword in the query is the evidence. CONTEXT is the default.
+FACTS_BY_KEYWORD = (
+    ("train", TRAINING),
+    ("deepseek", SPARSE_ATTENTION),
+    ("developed", ORIGIN),
+    ("parameters", ORIGIN),
+)
 
 
 def fact_for(query: str) -> tuple[str, str]:
-    # ponytail: a keyword selects one of two facts. Add a fact when a new item asks about a new topic.
-    return TRAINING if "train" in query.lower() else CONTEXT
+    # ponytail: a keyword selects the fact. Add a fact when a new item asks about a new topic.
+    lowered = query.lower()
+    return next((fact for word, fact in FACTS_BY_KEYWORD if word in lowered), CONTEXT)
 
 
 def report_for(query: str) -> str:

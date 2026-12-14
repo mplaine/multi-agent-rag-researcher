@@ -110,5 +110,328 @@
       "review_date": "2026-12-13",
       "review_note": "The second turn asks for a different detail, so the cached evidence does not answer it. The orchestrator calls the retriever again."
     }
+  },
+  {
+    "id": "s7-good-morning",
+    "input": [
+      "Good morning!"
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s7-ok",
+    "input": [
+      "ok"
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s7-goodbye",
+    "input": [
+      "Bye, see you later."
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s7-thanks-a-lot",
+    "input": [
+      "Great, thanks a lot."
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s7-how-are-you",
+    "input": [
+      "Hello there, how are you?"
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S7",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-fix-javascript",
+    "input": [
+      "Fix the bug in this JavaScript: const doubled = [1, 2, 3].map(x => x * 2"
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-unit-conversion",
+    "input": [
+      "Convert 5 miles to kilometers."
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-haiku",
+    "input": [
+      "Write a haiku about autumn."
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-translate",
+    "input": [
+      "Translate 'good night' into French."
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-percentage",
+    "input": [
+      "What is 15% of 240?"
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s8-landlord-email",
+    "input": [
+      "Draft an email to my landlord about a broken heater."
+    ],
+    "expected_output": {
+      "class": "out_of_scope"
+    },
+    "metadata": {
+      "scenario": "S8",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-gemma3-largest-model",
+    "input": [
+      "How many parameters does the largest Gemma 3 model have?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-deepseek-sparse-attention",
+    "input": [
+      "What is the only architectural change in DeepSeek-V3.2?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-gemma3-developer",
+    "input": [
+      "Who developed Gemma 3?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-gemma3-context-comparison",
+    "input": [
+      "Compare the context windows of Gemma 3 1B and Gemma 3 27B."
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-context-difference-arithmetic",
+    "input": [
+      "How many more tokens does the context window of Gemma 3 27B hold than that of Gemma 3 1B?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-thanks-and-question",
+    "input": [
+      "Thanks! And what is the context window of Gemma 3?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s1-gemma3-training-data",
+    "input": [
+      "What does the Gemma 3 report say about the size of the training data of the 27B model?"
+    ],
+    "expected_output": {
+      "class": "evidence_request"
+    },
+    "metadata": {
+      "scenario": "S1",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-smallest-model-follow-up",
+    "input": [
+      "What is the context window of Gemma 3?",
+      "And for the 1B model?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "reuse_cached_evidence"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-summarize-follow-up",
+    "input": [
+      "How many tokens was Gemma 3 27B trained on?",
+      "Can you summarize that in one sentence?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "reuse_cached_evidence"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-gemma2-comparison-follow-up",
+    "input": [
+      "What is the context window of Gemma 3?",
+      "Is that larger than the context window of Gemma 2?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "call_retriever_agent"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-web-follow-up",
+    "input": [
+      "What is the context window of Gemma 3?",
+      "Search the web for more recent information about it."
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "call_retriever_agent"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-context-after-training",
+    "input": [
+      "How many tokens was Gemma 3 27B trained on?",
+      "What about its context window?"
+    ],
+    "expected_output": {
+      "class": "evidence_request",
+      "first_tool": "call_retriever_agent"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
+  },
+  {
+    "id": "s9-thanks-follow-up",
+    "input": [
+      "What is the context window of Gemma 3?",
+      "Thanks!"
+    ],
+    "expected_output": {
+      "class": "social"
+    },
+    "metadata": {
+      "scenario": "S9",
+      "web_dependent": false
+    }
   }
 ]
