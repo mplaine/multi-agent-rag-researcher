@@ -4,6 +4,7 @@ Each judge sends one request to Claude Haiku 5.5. It gets a pass or a fail and a
 Section 5 of evals/PLAN.md gives the judges, the model settings and the calibration.
 """
 
+import os
 from collections.abc import Callable
 from functools import cache
 from typing import Any
@@ -18,6 +19,9 @@ from evals.evaluators.code import answer_urls, pdf_citations
 from rag_researcher.evidence import ResearchEvidencePack
 
 JUDGE_MODEL = "claude-haiku-5-5"
+# The Anthropic SDK records each request as its own span, and Langfuse shows it beside the ChatAnthropic span.
+# The two spans count the cost of the judge twice, so the SDK records no span.
+os.environ.setdefault("ANTHROPIC_OPEN_TELEMETRY", "false")
 # The runner marks an item run with this score as invalid.
 JUDGE_ERROR = "judge_error"
 
