@@ -12,12 +12,13 @@ The three worker agents are:
 
 ## Key Components
 
-1. `gpt-6-luna` model used by the orchestrator and all worker agents (set in `src/rag_researcher/config.py`). You can use a model from another provider. See [Use another model provider](#use-another-model-provider).
-2. LangChain `create_agent` agents. The orchestrator calls the worker agents as tools.
-3. Qdrant vector database for local PDF retrieval
-4. Tavily for web search
-5. SQLite for short-term memory
-6. Gradio UI for browser-based interaction
+1. `gpt-6-luna` model used by all worker agents (set in `src/rag_researcher/config.py`). You can use a model from another provider. See [Use another model provider](#use-another-model-provider).
+2. Jev, the System One model of [TypeSafe](https://typesafe.ai), which selects the route of each user turn
+3. LangChain `create_agent` agents for the workers. The orchestrator runs the workers from plain code.
+4. Qdrant vector database for local PDF retrieval
+5. Tavily for web search
+6. SQLite for short-term memory
+7. Gradio UI for browser-based interaction
 7. Langfuse to trace the agents and the model calls (optional)
 
 ## Multi-Agent Architecture
@@ -82,14 +83,16 @@ The orchestrator coordinates the three worker agents: Retriever, Writer, and Ver
 
 #### Working Mechanism
 
--   It receives the user query and, depending on the query, may respond directly or begin the evidence-based workflow.
--   For a research query, it first checks whether relevant cached evidence from the current session can be reused.
--   If cached evidence is not enough, it calls the Retriever Agent to gather evidence from PDFs, the web, or both.
+-   The router in `src/rag_researcher/router.py` asks Jev yes/no questions about the user query. The code turns the answers into one of four routes.
+-   Small talk gets a fixed short reply. A request that is not research gets the fixed refusal.
+-   For a research query, the router checks whether the cached evidence of the current session answers the query.
+-   If the cached evidence does not answer it, the orchestrator calls the Retriever Agent to gather evidence from PDFs, the web, or both.
 -   If there is document evidence but the evidence is weak, the Retriever Agent can also fetch up-to-date information from the web to supplement the local document information.
 -   The orchestrator then passes the active evidence and the user query to the Writer Agent so it can generate a grounded draft.
 -   Next, it sends the draft and evidence to the Verifier Agent, which checks the claims and returns the final verified report.
 -   During the session, the latest query and retrieved evidence are stored in memory for follow-up questions.
 -   In follow-up questions, the orchestrator may reuse cached evidence instead of calling the Retriever Agent again, then continue with the Writer Agent and Verifier Agent to generate the final response.
+-   The code runs the steps in a fixed order, so no model plans the steps. A routing call to Jev takes about 0.2 s.
 
 Note: The orchestrator has a guardrail that keeps the system focused on research and factual questions. It refuses unrelated general tasks such as coding help or simple math because the goal of the system is to function as a research assistant.
 
@@ -164,7 +167,7 @@ uv sync
 cp .env.example .env
 ```
 
-4. Open `.env` and set `OPENAI_API_KEY` and `TAVILY_API_KEY` to your API keys.
+4. Open `.env` and set `OPENAI_API_KEY`, `TAVILY_API_KEY` and `TYPESAFE_API_KEY` to your API keys.
 
     To send traces to Langfuse, also set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. See [Trace with Langfuse](#trace-with-langfuse).
 
@@ -217,9 +220,10 @@ The app sends traces to [Langfuse](https://langfuse.com) when `.env` contains th
 
 Each question makes one trace with the name `answer-query`. The trace contains these observations:
 
--   The agents: `orchestrator-agent`, `retriever-agent`, `writer-agent` and `verifier-agent`
--   The tool calls of the agents, such as `call_retriever_agent` and `retrieve_document`
--   The model calls, with the model name, the token usage and the cost: `plan-next-step`, `plan-retrieval`, `draft-report` and `check-report`
+-   The routing call to Jev, `route-turn`, with the answers, the route and the token usage
+-   The agents: `retriever-agent`, `writer-agent` and `verifier-agent`
+-   The tool calls of the agents, such as `retrieve_document` and `web_search`
+-   The model calls, with the model name, the token usage and the cost: `plan-retrieval`, `draft-report` and `check-report`
 -   The retrieval steps: `search-documents` and `search-web`, and the `embed-texts` embedding requests
 
 All traces of one chat have the same session ID, so the Langfuse **Sessions** view shows the full chat. Each PDF ingest makes one trace with the name `ingest-documents`.
@@ -246,7 +250,7 @@ uv run python -m evals.run --suite e2e --trials 3
 
     The run calls the models, so it costs money. On 2026-12-13, this run cost about $0.16 and took about 6 minutes. The agents cost about $0.11, and the judges cost about $0.05. It uses the recorded web results in `evals/fixtures/web/`, so it does not call Tavily.
 
-    To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the orchestrator calls the model. To test only the writer, use `--suite writer`. This suite reads frozen evidence from `evals/fixtures/evidence/`, so only the writer calls the model. To test only the verifier, use `--suite verifier`. This suite gives the verifier drafts with seeded defects and correct drafts on the same frozen evidence.
+    To test only the retriever agent, use `--suite retriever`. This suite costs less, because only the retriever calls the model. To test only the routing of the orchestrator, use `--suite orchestrator`. This suite uses fake workers, so only the router calls Jev, and no agent calls the model. To test only the writer, use `--suite writer`. This suite reads frozen evidence from `evals/fixtures/evidence/`, so only the writer calls the model. To test only the verifier, use `--suite verifier`. This suite gives the verifier drafts with seeded defects and correct drafts on the same frozen evidence.
 
 2. Read the summary in the terminal. The summary gives the path of the full report in `evals/reports/` and a link to the experiment in Langfuse.
 

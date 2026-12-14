@@ -6,7 +6,7 @@ This project is a multi-agent RAG researcher. An orchestrator and three worker a
 
 - Use uv for all Python commands: `uv sync`, `uv add <package>` and `uv run <command>`.
 - Before each commit, run `uv run pre-commit run --all-files` and `uv run pytest`. The pre-commit hooks do not run the tests.
-- The tests need no API keys. A CLI run or a UI run calls OpenAI and Tavily, which costs money. It also sends traces to Langfuse.
+- The tests need no API keys. A CLI run or a UI run calls OpenAI, Tavily and TypeSafe, which costs money. It also sends traces to Langfuse.
 
 ## Secrets
 
